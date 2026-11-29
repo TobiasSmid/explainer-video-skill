@@ -52,6 +52,7 @@ let the user judge it by ear, then publish it (references/publishing.md).
 ## Speed, pauses, voice
 Only through Kokoro's own settings at the top of speech_text.py: SPEED (lower = slower; 0.80 was chosen by
 ear for Liam; Kokoro speaks faster the longer its input, so judge a speed on block-sized samples, never on one long
-text: the same 0.72 that sounded right on a long sample was 25% too slow in real blocks), SENTENCE_PAUSE, CLAUSE_PAUSE, END_PAUSE. Change one
+text: the same 0.72 that sounded right on a long sample was 25% too slow in real blocks), SENTENCE_PAUSE, CLAUSE_PAUSE, END_PAUSE, and PACES (the speed factors for beats tagged `[faster]` /
+`[slower]`, see references/script.md). Change one
 at a time, make a short sample, and let the user judge it by ear before using it in a video.
 The pronunciation pipeline is English only: narrate in English, also when the material is in another language.

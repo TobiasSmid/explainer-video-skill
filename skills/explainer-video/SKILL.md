@@ -108,8 +108,12 @@ say "pause the video and try it", hold ~3 s. Tell the user (not the video) which
 Self-contained: never mention slides, "the lecture", "last time" or "the previous video"; introduce every
 definition and notation the video uses.
 
-Voice: calm, curious, second person ("let's", "you"), question before answer, short sentences. The narration
-carries the explanation; the screen shows objects and formulas, no walls of text.
+Voice: lively and curious, thinking it through with the viewer ("you and I", "let's"), never a textbook read
+aloud. Read references/script.md before writing beats. In short: why-care in the first 30 s; concrete before
+abstract; questions the viewer can answer before you do; suspense before each reveal; vary sentence length (a
+long sentence, then a short one that lands it); one or two honest asides per minute; pace tags per beat
+(`[faster]` for routine steps and recaps, `[slower]` for the key idea and reveals). The narration carries the
+explanation; the screen shows objects and formulas, no walls of text.
 
 Writing for the voice (it reads exactly what you write; each beat is one Kokoro reading):
 - Every beat has 2-5 sentences. Never a beat of one short sentence: Kokoro rushes very short input. Join it

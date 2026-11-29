@@ -16,6 +16,8 @@ Script conventions:
   - A standalone capital letter (A, B, D, L, N...) is read as a letter name ("ay", "bee").
   - Avoid starting a sentence with the article "A"; `abba` in backticks is spelled letter by letter.
   - "[pause 0.8]" marks an extra pause; it becomes one more Kokoro sentence pause (the number is ignored).
+  - "[faster]" or "[slower]" at the start of a beat reads that whole beat a little faster or slower
+    (Kokoro's own speed setting for that one reading; nothing is done to the audio).
   - Force a pronunciation with misaki's inline syntax: [Kleene](/klˈAni/), or add the word to CUSTOM.
 Needs the Kokoro export that reports timings (release "model-files-v1.1") and kokoro-onnx >= 0.6.
 """
@@ -39,6 +41,8 @@ SPEED = 0.80             # Kokoro's speed setting, chosen by ear for am_liam (20
 SENTENCE_PAUSE = 0.5     # Kokoro's own pause after . ? ! (it only lengthens a gap Kokoro left itself)
 CLAUSE_PAUSE = 0.15      # Kokoro's own pause after , ; : where it left a gap
 END_PAUSE = 0.5          # silence after every narration block, so blocks are spaced like sentences
+PACES = {"faster": 1.12, "slower": 0.92}  # SPEED x this for a beat tagged [faster] / [slower]: quick
+                         # routine steps and asides vs. the key idea and reveals. Same voice, one reading.
 
 SR = 24000
 _SUB = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
@@ -227,13 +231,15 @@ def to_phonemes(k, text: str) -> str:
 # ---- Speech ----
 PASSES = [0, 0]          # readings made, sentences in them (for timing reports)
 _MARKS = ",;:—.!?…"
-PAUSE = re.compile(r"\[pause\s+([\d.]+)\]")
+PAUSE = re.compile(r"\[(?:pause\s+([\d.]+)|faster|slower)\]")  # every spoken-but-not-read marker
+_EXTRA = re.compile(r"\[pause\s+[\d.]+\]")
+_PACE = re.compile(r"\[(faster|slower)\]")
 
 
 def to_kokoro(k, script: str) -> str:
     """The phonemes Kokoro reads for one block: every sentence through the text rules, joined with
     a dash after each sentence end, so Kokoro leaves a gap its pause setting can lengthen."""
-    script = PAUSE.sub(" — ", script)
+    script = _EXTRA.sub(" — ", _PACE.sub(" ", script))
     pieces = [x.strip(" —") for x in re.split(r"(?<=[.?!])\s+|\s+—\s+", script.strip()) if x.strip(" —")]
     PASSES[1] += len(pieces)
     return " — ".join(to_phonemes(k, x) for x in pieces)
@@ -255,7 +261,9 @@ def narrate(k, script: str, bounds: list = None):
     """One narration block in one Kokoro reading. Returns (samples, sample_rate).
     `bounds`, if given, receives (character offset in `script`, seconds) for the start of every
     word, plus the end of the script: what manim-voiceover needs for bookmarks and subtitles."""
-    samples, sr, timings = k.create_timed(to_kokoro(k, script), voice=VOICE, speed=SPEED, is_phonemes=True,
+    tag = _PACE.search(script)
+    speed = SPEED * PACES[tag.group(1)] if tag else SPEED
+    samples, sr, timings = k.create_timed(to_kokoro(k, script), voice=VOICE, speed=speed, is_phonemes=True,
                                           sentence_pause=SENTENCE_PAUSE, clause_pause=CLAUSE_PAUSE)
     PASSES[0] += 1
     samples = np.concatenate([samples.astype(np.float32), np.zeros(int(sr * END_PAUSE), np.float32)])
@@ -278,4 +286,4 @@ def settings() -> str:
     code = hashlib.sha1(Path(__file__).read_bytes()).hexdigest()[:12]
     voice = Path(__file__).resolve().parent / "models" / "narrator.npz"
     voice = hashlib.sha1(voice.read_bytes()).hexdigest()[:12] if voice.exists() else ""
-    return repr((VOICE, SPEED, SENTENCE_PAUSE, CLAUSE_PAUSE, END_PAUSE, sorted(CUSTOM.items()), code, voice))
+    return repr((VOICE, SPEED, sorted(PACES.items()), SENTENCE_PAUSE, CLAUSE_PAUSE, END_PAUSE, sorted(CUSTOM.items()), code, voice))
