@@ -361,7 +361,7 @@ def state(label, accepting=False, color=WHITE):
     g = VGroup(Circle(radius=R, color=color, stroke_width=3))
     if accepting:
         g.add(Circle(radius=R - 0.08, color=color, stroke_width=3))
-    g.add(MathTex(label, font_size=36))
+    g.add(MathTex(label, font_size=36).set_z_index(6))  # stays readable when a token sits on the state
     return g
 
 def edge(s1, s2, angle=0.0, color=GREY_B):
@@ -393,3 +393,159 @@ def start_arrow(s, length=0.8):
 
 def token(color):
     return Dot(radius=0.11, color=color).set_z_index(5)
+
+
+# ---- Living automata: build a machine from its table, then let it run ----
+class Machine(VGroup):
+    """A whole DFA/NFA diagram from its table, laid out by you, drawn and run by the helper.
+
+        m = Machine({"e": (-5, 1.5), "o": (-2, 1.5)},                 # state -> position
+                    {("e", "1"): "o", ("o", "1"): "e", ("e", "0"): "e", ("o", "0"): "o"},
+                    start="e", accept={"o"}, color=A_COL, labels={"e": r"q_e", "o": r"q_o"})
+        m.build(self)                      # states pop in, arrows draw themselves, labels fade in
+        ok = m.run(self, "0110", tape=row) # a token travels the edges, the state glows, the tape steps along
+
+    Edges between the same two states share one arrow ("0,1"); opposite edges bend apart; a state's own
+    edges become a loop above it. An NFA: give a set of targets, e.g. {("q", "a"): {"q", "r"}} (drawn,
+    but run() follows the first target only; show branching with your own tokens).
+    """
+
+    def __init__(self, positions, delta, start, accept=(), color=WHITE, labels=None, font_size=30):
+        super().__init__()
+        self.color, self.start, self.accept = color, start, set(accept)
+        self.delta = {k: (v if isinstance(v, str) else sorted(v)[0]) for k, v in delta.items()}
+        labels = labels or {}
+        self.states = {q: state(labels.get(q, q), q in self.accept, color).move_to(np.array([*p, 0]))
+                       for q, p in positions.items()}
+        pairs = {}
+        for (src, sym), dst in delta.items():
+            for d in ([dst] if isinstance(dst, str) else sorted(dst)):
+                pairs.setdefault((src, d), []).append(sym)
+        self.paths, self.arrows, self.elabels = {}, VGroup(), VGroup()
+        for (src, dst), syms in pairs.items():
+            s1, s2 = self.states[src], self.states[dst]
+            if src == dst:
+                path, arrow = loop(s1)
+                lab = MathTex(",".join(syms), font_size=font_size).next_to(path, UP, buff=0.08)
+            else:
+                bend = 0.5 if (dst, src) in pairs else 0.0
+                path, arrow = edge(s1, s2, angle=bend)
+                d = normalize(s2.get_center() - s1.get_center())
+                side = rotate_vector(d, PI / 2)  # the arc bulges to the left of travel
+                lab = MathTex(",".join(syms), font_size=font_size).move_to(
+                    path.point_from_proportion(0.5) + side * 0.25)
+            self.paths[(src, dst)] = (path, arrow)
+            self.arrows.add(arrow)
+            self.elabels.add(lab)
+        self.start_arrow = start_arrow(self.states[start], length=0.6).set_color(color)
+        self.add(*self.states.values(), self.arrows, self.elabels, self.start_arrow)
+
+    def build(self, scene, run_time=2.4):
+        """Draw the machine: states pop in one by one, arrows draw themselves, labels fade in."""
+        t = run_time / 3
+        scene.play(LaggedStart(*[GrowFromCenter(s) for s in self.states.values()], lag_ratio=0.25), run_time=t)
+        scene.play(GrowArrow(self.start_arrow), LaggedStart(*[Create(a) for a in self.arrows], lag_ratio=0.15),
+                   run_time=t)
+        scene.play(LaggedStart(*[FadeIn(l, shift=UP * 0.1) for l in self.elabels], lag_ratio=0.1), run_time=t)
+
+    def glow(self, q, on=True):
+        """Animation: fill state q with the machine's color (on) or empty it again (off)."""
+        return self.states[q][0].animate.set_fill(self.color, opacity=0.35 if on else 0)
+
+    def run(self, scene, word, tape=None, step=0.7, **kwargs):
+        """Run one word; returns True if accepted. See run_word() for running machines side by side."""
+        return run_word(scene, [self], word, tape=tape, step=step, **kwargs)[0]
+
+
+def _trip(m, src, dst):
+    """The path a token takes from the center of src to the center of dst, along the drawn edge."""
+    path = m.paths[(src, dst)][0]
+    trip = Line(m.states[src].get_center(), path.get_start())
+    trip.append_vectorized_mobject(path.copy())
+    trip.append_vectorized_mobject(Line(path.get_end(), m.states[dst].get_center()))
+    return trip
+
+
+def run_word(scene, machines, word, tape=None, step=0.7, pair=None, verdict=True, keep_tokens=False, marks=None):
+    """Run several machines on the same word in lockstep: this is what makes a construction visible.
+
+    Every step: the tape cell being read lights up, each machine's token travels its edge while the edge
+    flashes, and the new state glows. `pair`: a mobject (e.g. ctex(r"(q_e, p)")) whose position gets a live
+    label of the current states, `pair=(mob, fmt)` with fmt(states) -> TeX to choose the text. `verdict`:
+    flash the accepting machines green and shake the rejecting ones at the end. `marks`: one bookmark name per
+    symbol, so each step starts exactly when the narration says that symbol. Returns one bool per machine.
+    Tokens fade out at the end unless keep_tokens (then they are in scene.tokens)."""
+    cur = [m.start for m in machines]
+    toks = [token(m.color).move_to(m.states[m.start]) for m in machines]
+    fmt, label = None, None
+    if pair is not None:
+        label, fmt = pair if isinstance(pair, tuple) else (pair, None)
+        fmt = fmt or (lambda qs: "(" + ", ".join(qs) + ")")
+    scene.play(*[FadeIn(t, scale=0.5) for t in toks], *[m.glow(q) for m, q in zip(machines, cur)],
+               run_time=0.4)
+    if label is not None and label in scene.mobjects:
+        live = label                     # the label is already on screen: it starts counting from there
+    elif label is not None:
+        live = MathTex(fmt(cur), font_size=getattr(label, "font_size", 44)).move_to(label)
+        scene.play(FadeIn(live), run_time=0.3)
+    for i, sym in enumerate(word):
+        if marks and i < len(marks) and marks[i]:
+            scene.wait_until_bookmark(marks[i])
+        nxt = [m.delta[(q, sym)] for m, q in zip(machines, cur)]
+        anims = []
+        if tape is not None:
+            cell = tape[i]
+            anims += [cell[0].animate.set_stroke(KEY_COL, width=5), cell[1].animate.set_color(KEY_COL)]
+            if i:
+                anims += [tape[i - 1][0].animate.set_stroke(GREY_B, width=2), tape[i - 1][1].animate.set_color(GREY_C)]
+        for m, t, q, n in zip(machines, toks, cur, nxt):
+            arrow = m.paths[(q, n)][1]
+            anims += [MoveAlongPath(t, _trip(m, q, n), rate_func=smooth),
+                      ShowPassingFlash(arrow.copy().set_stroke(m.color, width=7), time_width=0.6),
+                      *([m.glow(q, False)] if q != n else []), m.glow(n)]
+        scene.play(*anims, run_time=step)
+        cur = nxt
+        if label is not None:
+            new = MathTex(fmt(cur), font_size=getattr(live, "font_size", 44)).move_to(live)
+            scene.play(Transform(live, new), run_time=min(0.3, step / 2))
+    if tape is not None and word:
+        scene.play(tape[len(word) - 1][0].animate.set_stroke(GREY_B, width=2),
+                   tape[len(word) - 1][1].animate.set_color(GREY_C), run_time=0.2)
+    ok = [q in m.accept for m, q in zip(machines, cur)]
+    if verdict:
+        scene.play(*[Flash(m.states[q], color=OK_COL, flash_radius=R + 0.25) if good
+                     else Wiggle(m.states[q], scale_value=1.1) for m, q, good in zip(machines, cur, ok)],
+                   *[m.states[q][0].animate.set_stroke(OK_COL if good else BAD_COL) for m, q, good in zip(machines, cur, ok)],
+                   run_time=0.8)
+    if keep_tokens:
+        scene.tokens = VGroup(*toks)
+    else:
+        scene.play(*[FadeOut(t) for t in toks], run_time=0.3)
+    if label is not None:
+        scene.pair_label = live  # the live label stays on screen; FadeOut(scene.pair_label) when done
+    return ok
+
+
+def reset(machines):
+    """Animation list: empty the glowing states and give every state its own color back."""
+    return [s[0].animate.set_fill(opacity=0).set_stroke(m.color) for m in machines for s in m.states.values()]
+
+
+# ---- Attention: dim everything except what the narration is about ----
+def focus(scene, *keep, amount=0.75, run_time=0.6):
+    """Dim every other object on screen so the eye goes to `keep` (3b1b's favourite move).
+    Call unfocus(scene) before changing the dimmed objects (it restores their saved state)."""
+    keep_ids = {id(x) for k in keep for x in k.get_family()}
+    scene._dimmed = [m for m in scene.mobjects if id(m) not in keep_ids
+                     and not any(id(x) in keep_ids for x in m.get_family())]
+    for m in scene._dimmed:
+        m.save_state()
+    if scene._dimmed:
+        scene.play(*[m.animate.fade(amount) for m in scene._dimmed], run_time=run_time)
+
+
+def unfocus(scene, run_time=0.6):
+    dimmed = getattr(scene, "_dimmed", [])
+    if dimmed:
+        scene.play(*[Restore(m) for m in dimmed], run_time=run_time)
+    scene._dimmed = []

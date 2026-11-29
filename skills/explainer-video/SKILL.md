@@ -131,7 +131,8 @@ Writing for the voice (it reads exactly what you write; each beat is one Kokoro 
 - Bookmarks for exact timing: `... we take the <bookmark mark='u'/>union ...` (section 5).
 
 ## 5. Build the manim scene
-Read references/helpers.md first. One file per video in $EX, one scene class per chapter (renders stay
+Read references/animation.md and references/helpers.md first: show the process (let machines run,
+formulas morph, things build up), land changes on words with bookmarks, guide the eye with focus(). One file per video in $EX, one scene class per chapter (renders stay
 restartable), every class extends `Explainer`:
 ```python
 from explainer_lib import *
@@ -147,10 +148,10 @@ class UnionConstruction(Explainer):
 ```
 Timing: everything inside a block must fit in `tr.duration` (see narr log); it includes the block's closing
 pause, so do not add `self.wait()` between blocks. Prefer bookmarks over guessing; `self.wait_to(tr, 0.7)`
-waits for a fraction of the block. Animations 1-2 s, then hold the still picture.
+waits for a fraction of the block. Animations 0.5-2 s; every beat gets at least one meaningful change.
 Visual style: black background; one color per object family across the series (A_COL, B_COL, KEY_COL for
 ε / the key idea, OK_COL success, BAD_COL failure, NOTE_COL caveats); MathTex/ctex for formulas, Tex for prose,
-font_size 34-56; Write/Create/GrowArrow to build up, Indicate to point, MoveAlongPath with a token for running
+font_size 34-56; Write/Create/GrowArrow to build up, Indicate/focus() to point, Machine + run_word() for running
 computations, SurroundingRectangle to group, morph() for derivation steps, zoom_to() for detail, FadeOut
 between sections. Subtitles are added automatically; keep important content above y = -2.6 (two subtitle lines fit below).
 

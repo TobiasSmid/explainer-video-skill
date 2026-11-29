@@ -68,7 +68,9 @@ class KokoroService(SpeechService):
         input_data = self.input_data(text)
         cached = self.get_cached_result(input_data, cache_dir)
         if cached is not None:
-            return cached
+            # the cache key ignores bookmarks (same words, same audio), so bookmarks moved or added since
+            # must come from the text asked for now, not from the cached copy
+            return dict(cached, input_text=text)
         audio_path = path or (self.get_audio_basename(input_data) + ".wav")
         script, bounds = input_data["input_text"], []
         samples, sr = speech_text.narrate(_engine(), script, bounds)

@@ -43,6 +43,8 @@ start, total, made, new = time.time(), 0.0, 0, []
 for key, text in beats.items():
     text = one_line(text)
     data = service.get_cached_result(service.input_data(text), service.cache_dir)
+    if data is not None:
+        data = dict(data, input_text=text)  # bookmarks are not part of the cache key: use the current ones
     if data is None:
         data = service._wrap_generate_from_text(text)
         made += 1

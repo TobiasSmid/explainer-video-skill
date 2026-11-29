@@ -62,6 +62,27 @@ NOTE_COL (caveats).
 - `elabel(path, text, direction=UP, buff=0.12, color=WHITE)`.
 - Place machines in SurroundingRectangles with their name (D_A) and a one-line description to the right.
 
+## Living automata (prefer these over hand-placed states and edges)
+```python
+mA = Machine({"q0": (-4.2, 1.2), "q1": (-1.4, 1.2)},                       # state -> position
+             {("q0", "1"): "q1", ("q1", "1"): "q0", ("q0", "0"): "q0", ("q1", "0"): "q1"},
+             start="q0", accept={"q1"}, color=A_COL, labels={"q0": "q_0", "q1": "q_1"})
+mA.build(self, run_time=1.8)              # states pop in, arrows draw, labels fade in
+ok = mA.run(self, "0110", tape=row)       # token travels the edges, states glow, tape steps, accept/reject flash
+oks = run_word(self, [mA, mB], "0110", tape=row, pair=(pair_mob, lambda qs: rf"(q_{qs[0][1]}, p_{qs[1][1]})"),
+               marks=["s0", "s1", "s2", "s3"])  # lockstep run; each step on its bookmarked word; live pair label
+self.play(*reset([mA, mB]))               # clear glows and accept/reject colors
+```
+- Shared edges get one arrow with "0,1"; opposite edges bend apart; self-edges become loops. NFA targets can be
+  sets (drawn; run() follows the first).
+- run_word options: `step` (s per symbol), `verdict=False` (do the accept/reject moment yourself),
+  `keep_tokens=True` (tokens stay in `self.tokens`), the live pair label stays in `self.pair_label`.
+  An on-screen `pair` mobject is reused (it starts counting from there).
+- `m.glow(q)` / `m.glow(q, False)`: fill or empty one state; `m.states[q]`, `m.paths[(src, dst)] = (path, arrow)`.
+
+## Attention
+- `focus(self, *keep)` dims everything else; `unfocus(self)` restores (call it before changing dimmed objects).
+
 ## Anything else
 Build small helpers in the scene file in the same style (trees, graphs with manim's `Graph`, code with
 `Code`), keep the same beat structure and colors.
