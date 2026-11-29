@@ -58,6 +58,7 @@ and it fixes the pronunciation.
 | `skills/explainer-video/scripts/prenarrate.py` | Generates the narration of a script ahead of the render, prints the length of each part and its bookmarks, and runs the listen-back check. |
 | `skills/explainer-video/scripts/listen.py` | The listen-back check: transcribes the narration and reports words that sound different from the script. |
 | `skills/explainer-video/scripts/explainer_lib.py` | Scene base class (word-timed subtitles, chapters, camera), an automatic layout check, contact sheets of the draft, and helpers for formulas, automata, tapes, stacks, strings, tables and sets. |
+| `skills/explainer-video/scripts/kit/` | The animation library, one module per area: text and layout, math (calculus, algebra, geometry, linear algebra), data and probability, computer science, physics, chemistry, processes/biology/history/economics, and 3D. Listed by subject in `references/catalog.md`. |
 | `skills/explainer-video/scripts/finish.py` | Joins the rendered scenes into the final MP4 with a subtitle track and chapters. |
 | `setup.sh` | Sets up a clone of this repository in place, for use without the plugin system. |
 

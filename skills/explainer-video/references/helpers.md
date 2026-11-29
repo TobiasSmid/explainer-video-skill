@@ -1,5 +1,7 @@
 # explainer_lib.py: what scenes can use
 
+The core helpers are below; the full animation library for every subject is in references/catalog.md.
+
 Everything comes in with `from explainer_lib import *` (which also imports all of manim).
 
 ## Base class and timing

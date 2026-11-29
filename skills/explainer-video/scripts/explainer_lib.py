@@ -13,8 +13,8 @@ from PIL import Image, ImageDraw, ImageFont
 from kokoro_service import KokoroService
 from speech_text import PAUSE
 
-# One color per object family, the same in every video of a series.
-A_COL, B_COL, KEY_COL, OK_COL, BAD_COL, NOTE_COL = BLUE_C, TEAL_C, YELLOW, GREEN_C, RED_C, ORANGE
+# One color per object family, the same in every video of a series (defined in kit/style.py).
+from kit.style import *
 
 CAPTION_CHARS = 64  # longest subtitle line
 
@@ -26,8 +26,8 @@ def caption_text(text: str) -> str:
     return " ".join(text.split())
 
 
-class Explainer(VoiceoverScene, MovingCameraScene):
-    """Base class for every scene.
+class _Narrated(VoiceoverScene):
+    """Narration, subtitles, chapters, layout check and contact sheets; shared by Explainer and Explainer3D.
 
         with self.say(B["hook"]) as tr:     # one narration block; it waits for the audio to finish
             self.play(Write(title), run_time=1.5)
@@ -121,6 +121,15 @@ class Explainer(VoiceoverScene, MovingCameraScene):
             movie.parent.mkdir(parents=True, exist_ok=True)
             movie.with_suffix(".chapters.json").write_text(json.dumps(self.chapters))
         super().tear_down()
+
+
+class Explainer(_Narrated, MovingCameraScene):
+    """Base class for every 2D scene (all of the above, plus a movable camera: zoom_to, zoom_reset)."""
+
+
+class Explainer3D(_Narrated, ThreeDScene):
+    """Base class for a 3D chapter: self.set_camera_orientation(phi=65 * DEGREES, theta=-45 * DEGREES),
+    ThreeDAxes, surface(), turn_camera(self). Text that must stay flat on screen: self.add_fixed_in_frame_mobjects(t)."""
 
 
 def _texts(mobs):
@@ -734,3 +743,7 @@ def walk(scene, chart, color=KEY_COL, step=0.7, marks=None, upto=None):
             anims += [ShowPassingFlash(arrows[k - 1].copy().set_stroke(color, width=6), time_width=0.6),
                       boxes[k - 1][0].animate.set_stroke(GREY_B, width=2).set_fill(opacity=0)]
         scene.play(*anims, run_time=step)
+
+
+# ---- The animation library (kit/): text, math, data, CS, physics, chemistry, processes, 3D ----
+from kit import *  # noqa: E402  (references/catalog.md lists everything)

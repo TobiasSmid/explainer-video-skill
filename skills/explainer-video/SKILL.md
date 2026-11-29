@@ -23,7 +23,11 @@ uploads use `local_path`); start narration in the background as soon as a beats 
 `sleep`, wait with one command that returns when the job ends; one draft, one look, one final render.
 
 Reference files, read only when needed (they sit in `references/` next to this file):
-- `references/helpers.md`: every scene helper with examples. Read it before writing the first scene.
+- `references/catalog.md`: the animation library by subject and by what you want to show (text, math, data,
+  CS, physics, chemistry, biology, history, economics, 3D). Read it before planning a video's visuals.
+- `references/animation.md`: what makes animation feel alive, and a variety menu.
+- `references/helpers.md`: the core scene helpers (narration, timing, layout, automata) with examples.
+- `references/script.md`: writing lively narration and pace tags.
 - `references/voice.md`: how the voice works; fixing a flagged word; LISTEN flags; changing the voice.
 - `references/publishing.md`: making a change to the skill permanent (GitHub).
 
@@ -135,6 +139,9 @@ Writing for the voice (it reads exactly what you write; each beat is one Kokoro 
 - Bookmarks for exact timing: `... we take the <bookmark mark='u'/>union ...` (section 5).
 
 ## 5. Build the manim scene
+Pick visuals from references/catalog.md for this topic. Nothing there fits? Write the animation from scratch
+(it is all Python: shapes, updaters, ValueTrackers, custom Animation classes); if it is reusable, add it to
+the right scripts/kit module and publish it. A 3D chapter extends `Explainer3D` instead of `Explainer`.
 Read references/animation.md and references/helpers.md first: show the process (let things run, move,
 morph and build up), vary the animations (animation.md has a menu; never the same move beat after beat),
 land changes on words with bookmarks, guide the eye with focus() and highlights. One file per video in $EX, one scene class per chapter (renders stay
