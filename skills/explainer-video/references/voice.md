@@ -36,7 +36,7 @@ drawn-out tail, and it rushes a very short input (one short sentence reads about
 
 ## Fixing a word the user flags
 Add it to CUSTOM in speech_text.py (misaki phonemes, e.g. `"Kleene": "klˈAni"`), re-run prenarrate (only the
-affected beats are re-made), and publish the change (references/publishing.md) so it stays fixed.
+affected beats are re-made).
 Inline alternatives in a beat: `[Kleene](/klˈAni/)`; backticks spell a token letter by letter: `0110`.
 
 ## The voice file
@@ -47,7 +47,7 @@ tone) as muffled, artificial and too deep. Do not bring back voice-vector edits 
 shifts): they changed the sound in ways the user heard and disliked. Kokoro adds a little randomness to every
 reading, so judge any voice change over several runs, never one. A new voice file means: extract the stock
 voice from voices-v1.0.bin (kokoro-onnx release model-files-v1.0) into narrator.npz under the key "narrator",
-let the user judge it by ear, then publish it (references/publishing.md).
+and let the user judge it by ear.
 
 ## Speed, pauses, voice
 Only through Kokoro's own settings at the top of speech_text.py: SPEED (lower = slower; 0.80 was chosen by

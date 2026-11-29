@@ -51,7 +51,7 @@ and it fixes the pronunciation.
 | Path | What it is |
 |---|---|
 | `skills/explainer-video/SKILL.md` | The instructions Claude follows: finding the material, planning the series, writing the script, building, checking and rendering the video. |
-| `skills/explainer-video/references/` | Details Claude reads only when needed: the scene helpers, the voice, and how to publish a change. |
+| `skills/explainer-video/references/` | Details Claude reads only when needed: the animation catalog, the scene helpers, the voice and the script style. |
 | `skills/explainer-video/scripts/setup.sh` | Sets up a working folder: copies the code below into it, installs the tools at tested versions and downloads the models. Safe to run again. |
 | `skills/explainer-video/scripts/speech_text.py` | The narration voice: plain Kokoro in one reading per block, with its own speed and pause settings; this file only prepares the text (math notation, pronunciation) and reports when every word is spoken. All settings are at the top. |
 | `skills/explainer-video/scripts/kokoro_service.py` | Connects that voice to manim-voiceover, caches the audio and reports word timings, so animations can land on a word. |

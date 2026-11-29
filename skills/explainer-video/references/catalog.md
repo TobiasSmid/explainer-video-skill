@@ -3,8 +3,7 @@
 Everything below comes in with `from explainer_lib import *`. The library (scripts/kit/, one module per area)
 is a fast, tested starting point, not a limit: Manim is just Python, so when nothing here fits the idea,
 write the animation from scratch in the scene file (shapes, updaters, ValueTrackers, custom Animation
-classes). If it would be useful again, add it to the right kit module (same style: a docstring with a usage
-line), test it in a short render, and publish it (references/publishing.md).
+classes).
 
 Read references/animation.md for the principles (show the process, highlight where we are, transform
 instead of replace, variety). Signatures are in each function's docstring: `python3 -c "import explainer_lib

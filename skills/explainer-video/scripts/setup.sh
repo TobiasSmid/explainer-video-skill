@@ -35,7 +35,7 @@ if [ -z "$VIRTUAL_ENV" ] && [ -x .venv/bin/python3 ]; then
   VENV="$PWD/.venv/bin"; export PATH="$VENV:$PATH"
 fi
 MODS="manim, manim_voiceover, kokoro_onnx, misaki, spacy, en_core_web_sm, num2words, soundfile, sherpa_onnx"
-# Tested versions. To move to newer ones: change them here, make a test video, then publish.
+# Tested versions. To move to newer ones: change them here and make a test video.
 PINS="manim==0.22.1 manim-voiceover==0.4.0 kokoro-onnx==0.6.1 onnxruntime==1.29.0 misaki==0.7.4 spacy==3.8.18
       en-core-web-sm==3.8.0 num2words==0.5.14 soundfile==0.14.0 sherpa-onnx==2.0.3"
 py_ok() {

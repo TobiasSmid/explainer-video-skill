@@ -29,7 +29,6 @@ Reference files, read only when needed (they sit in `references/` next to this f
 - `references/helpers.md`: the core scene helpers (narration, timing, layout, automata) with examples.
 - `references/script.md`: writing lively narration and pace tags.
 - `references/voice.md`: how the voice works; fixing a flagged word; LISTEN flags; changing the voice.
-- `references/publishing.md`: making a change to the skill permanent (GitHub).
 
 ## 1. Find the material
 - If the user names material (lecture, slides, exercise sheet, attached file, working-folder file, project
@@ -140,8 +139,7 @@ Writing for the voice (it reads exactly what you write; each beat is one Kokoro 
 
 ## 5. Build the manim scene
 Pick visuals from references/catalog.md for this topic. Nothing there fits? Write the animation from scratch
-(it is all Python: shapes, updaters, ValueTrackers, custom Animation classes); if it is reusable, add it to
-the right scripts/kit module and publish it. A 3D chapter extends `Explainer3D` instead of `Explainer`.
+in the scene file (it is all Python: shapes, updaters, ValueTrackers, custom Animation classes). A 3D chapter extends `Explainer3D` instead of `Explainer`.
 Read references/animation.md and references/helpers.md first: show the process (let things run, move,
 morph and build up), vary the animations (animation.md has a menu; never the same move beat after beat),
 land changes on words with bookmarks, guide the eye with focus() and highlights. One file per video in $EX, one scene class per chapter (renders stay
