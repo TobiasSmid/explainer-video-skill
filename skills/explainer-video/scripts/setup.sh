@@ -14,7 +14,7 @@ SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 have() { command -v "$1" >/dev/null 2>&1; }
 have python3 || { echo "MISSING python3"; exit 1; }
 
-for f in speech_text.py kokoro_service.py explainer_lib.py prenarrate.py listen.py finish.py; do
+for f in speech_text.py kokoro_service.py explainer_lib.py prenarrate.py listen.py finish.py preview.py; do
   if [ ! -f "$f" ]; then
     cp "$SRC/$f" "$f"
   elif ! cmp -s "$SRC/$f" "$f"; then

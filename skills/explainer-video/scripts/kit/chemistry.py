@@ -88,3 +88,36 @@ def element_tile(symbol, number, name, mass=None, color=A_COL, size=1.6):
     if mass is not None:
         g.add(Text(str(mass), font_size=14, color=GREY_B).move_to(box.get_corner(UR) + [-0.35, -0.2, 0]))
     return g
+
+
+def energy_diagram(axes_size=(7, 4.5), reactants=2.0, peak=4.0, products=0.8, labels=("reactants", "products"),
+                   color=A_COL, show_ea=True, show_dh=True, font_size=26):
+    """A reaction energy profile: energy along the reaction path, the activation energy E_a and Delta H
+    (catalysts: draw a second one with a lower peak). Returns VGroup(axes, curve, annotations)."""
+    w, h = axes_size
+    ax = Axes(x_range=[0, 10, 1], y_range=[0, 5, 1], x_length=w, y_length=h, tips=True,
+              axis_config={"color": GREY_B, "include_ticks": False})
+    xl = Tex("reaction path", font_size=font_size, color=GREY_B).next_to(ax.x_axis, DOWN, buff=0.15)
+    yl = Tex("energy", font_size=font_size, color=GREY_B).rotate(PI / 2).next_to(ax.y_axis, LEFT, buff=0.15)
+    def f(x):
+        if x <= 2:
+            return reactants
+        if x >= 8:
+            return products
+        s = (x - 2) / 6
+        base = reactants + (products - reactants) * (3 * s * s - 2 * s ** 3)
+        return base + (peak - max(reactants, products)) * np.sin(PI * s) ** 2 * 1.0
+    curve = ax.plot(f, x_range=[0.3, 9.7], color=color, stroke_width=4)
+    notes = VGroup(Tex(labels[0], font_size=font_size).next_to(ax.c2p(1.2, reactants), UP, buff=0.12),
+                   Tex(labels[1], font_size=font_size).next_to(ax.c2p(8.3, products), UP, buff=0.12))
+    xs = np.linspace(2, 8, 200)
+    xp = xs[np.argmax([f(x) for x in xs])]
+    if show_ea:
+        ea = DoubleArrow(ax.c2p(xp, reactants), ax.c2p(xp, f(xp)), buff=0, color=KEY_COL, stroke_width=3, tip_length=0.15)
+        notes.add(DashedLine(ax.c2p(1.2, reactants), ax.c2p(xp, reactants), color=GREY_C), ea,
+                  MathTex("E_a", color=KEY_COL, font_size=font_size + 4).next_to(ea, RIGHT, buff=0.1))
+    if show_dh:
+        dh = DoubleArrow(ax.c2p(9.6, reactants), ax.c2p(9.6, products), buff=0, color=B_COL, stroke_width=3, tip_length=0.15)
+        notes.add(DashedLine(ax.c2p(xp, reactants), ax.c2p(9.6, reactants), color=GREY_C), dh,
+                  MathTex(r"\Delta H", color=B_COL, font_size=font_size + 4).next_to(dh, RIGHT, buff=0.1))
+    return VGroup(VGroup(ax, xl, yl), curve, notes)

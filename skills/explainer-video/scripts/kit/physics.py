@@ -158,3 +158,111 @@ def _clip(a, b, hw, hh):
         if abs(b[i]) > lim and abs(d[i]) > 1e-9:
             t = min(t, (np.sign(d[i]) * lim - a[i]) / d[i])
     return a + d * max(t, 0.0)
+
+
+def refraction(n1, n2, theta, length=3.0, color=KEY_COL):
+    """Light crossing a boundary (y = 0) from medium n1 (top) into n2 (bottom): incident, reflected and
+    refracted rays with the normal and angle arcs (Snell's law; total internal reflection when it happens).
+    theta: a ValueTracker for the incidence angle (radians). Returns a self-redrawing VGroup plus the media."""
+    media = VGroup(Rectangle(width=12, height=3.6, fill_color=BLUE_E, fill_opacity=0.25 * min(n1, 2), stroke_width=0).shift(UP * 1.8),
+                   Rectangle(width=12, height=3.6, fill_color=BLUE_E, fill_opacity=0.25 * min(n2, 2), stroke_width=0).shift(DOWN * 1.8),
+                   DashedLine(UP * 3, DOWN * 3, color=GREY_B, stroke_width=2),
+                   MathTex(f"n_1 = {n1}", font_size=30).move_to([4.5, 1.5, 0]),
+                   MathTex(f"n_2 = {n2}", font_size=30).move_to([4.5, -1.5, 0]))
+    def build():
+        a = theta.get_value()
+        inc = Line(length * np.array([-np.sin(a), np.cos(a), 0]), ORIGIN, color=color, stroke_width=4)
+        g = VGroup(inc, Arc(radius=0.7, start_angle=PI / 2, angle=a, color=color))
+        s = n1 * np.sin(a) / n2
+        refl_op = 0.25 if abs(s) <= 1 else 1.0
+        g.add(Line(ORIGIN, length * np.array([np.sin(a), np.cos(a), 0]), color=color, stroke_width=3, stroke_opacity=refl_op))
+        if abs(s) <= 1:
+            b = np.arcsin(s)
+            g.add(Line(ORIGIN, length * np.array([np.sin(b), -np.cos(b), 0]), color=color, stroke_width=4),
+                  Arc(radius=0.7, start_angle=-PI / 2, angle=b, color=B_COL))
+        return g
+    return media, always_redraw(build)
+
+
+class GasBox(VGroup):
+    """Particles bouncing around in a box (gases, diffusion, temperature as speed, Brownian motion).
+    box = GasBox(40); self.add(box); box.start(); self.wait(3); box.stop(). box.heat(1.5) speeds them up."""
+
+    def __init__(self, n=40, width=5.0, height=3.5, speed=1.5, color=A_COL, seed=2, radius=0.06):
+        super().__init__()
+        rng = np.random.default_rng(seed)
+        self.frame = Rectangle(width=width, height=height, color=GREY_B)
+        self.w, self.h = width / 2 - radius, height / 2 - radius
+        self.dots = VGroup(*[Dot(radius=radius, color=color).move_to([rng.uniform(-self.w, self.w), rng.uniform(-self.h, self.h), 0])
+                             for _ in range(n)])
+        self.vel = [rotate_vector(RIGHT, rng.uniform(0, TAU)) * speed * rng.uniform(0.5, 1.5) for _ in range(n)]
+        self.add(self.frame, self.dots)
+
+    def _step(self, m, dt):
+        c = self.frame.get_center()
+        for d, v in zip(self.dots, self.vel):
+            p = d.get_center() + v * dt - c
+            for i, lim in ((0, self.w), (1, self.h)):
+                if abs(p[i]) > lim:
+                    v[i] *= -1
+                    p[i] = np.sign(p[i]) * lim
+            d.move_to(c + p)
+
+    def start(self):
+        self.dots.add_updater(self._step)
+
+    def stop(self):
+        self.dots.clear_updaters()
+
+    def heat(self, factor):
+        self.vel = [v * factor for v in self.vel]
+
+
+def circuit(parts=("battery", "resistor", "bulb"), width=6.0, height=3.5, color=GREY_A):
+    """A simple loop circuit with parts on its sides ("battery", "resistor", "bulb", "switch").
+    Run current with flow_current(). Returns VGroup(wires, parts) with .loop (the path electrons follow)."""
+    W, H = width / 2, height / 2
+    corners = [np.array(p) for p in ([-W, -H, 0], [-W, H, 0], [W, H, 0], [W, -H, 0])]
+    loop = Polygon(*corners, color=color, stroke_width=3)
+    sides = [(corners[0], corners[1]), (corners[1], corners[2]), (corners[2], corners[3]), (corners[3], corners[0])]
+    comps = VGroup()
+    for k, name in enumerate(parts):
+        a, b = sides[k % 4]
+        mid, d = (a + b) / 2, normalize(b - a)
+        n = rotate_vector(d, PI / 2)
+        gap = Line(mid - d * 0.5, mid + d * 0.5, color=BLACK, stroke_width=10)
+        if name == "battery":
+            sym = VGroup(Line(mid - d * 0.12 + n * 0.45, mid - d * 0.12 - n * 0.45, color=color, stroke_width=4),
+                         Line(mid + d * 0.12 + n * 0.22, mid + d * 0.12 - n * 0.22, color=color, stroke_width=7),
+                         Line(mid - d * 0.5, mid - d * 0.12, color=color, stroke_width=3),
+                         Line(mid + d * 0.12, mid + d * 0.5, color=color, stroke_width=3))
+        elif name == "resistor":
+            pts = [mid - d * 0.5] + [mid - d * 0.5 + d * (k2 + 0.5) / 6 + n * (0.2 if k2 % 2 == 0 else -0.2) for k2 in range(6)] + [mid + d * 0.5]
+            sym = VMobject(color=color, stroke_width=3).set_points_as_corners(pts)
+        elif name == "bulb":
+            bulb = Circle(radius=0.38, color=color, stroke_width=3).move_to(mid)
+            sym = VGroup(bulb, Line(bulb.point_at_angle(PI * 0.75), bulb.point_at_angle(-PI * 0.25), color=color, stroke_width=2),
+                         Line(bulb.point_at_angle(PI * 0.25), bulb.point_at_angle(-PI * 0.75), color=color, stroke_width=2))
+            sym.bulb = bulb
+        else:  # switch
+            sym = VGroup(Dot(mid - d * 0.4, radius=0.06), Dot(mid + d * 0.4, radius=0.06),
+                         Line(mid - d * 0.4, mid + d * 0.3 + n * 0.3, color=color, stroke_width=3))
+        sym.kind = name
+        comps.add(VGroup(gap, sym))
+    g = VGroup(loop, comps)
+    g.loop = loop
+    return g
+
+
+def flow_current(scene, circ, seconds=3.0, n=16, color=KEY_COL, light_bulbs=True):
+    """Electrons (dots) stream around the loop; bulbs glow while the current runs."""
+    loop = circ.loop
+    t = ValueTracker(0)
+    dots = always_redraw(lambda: VGroup(*[Dot(loop.point_from_proportion((k / n + t.get_value()) % 1), radius=0.05, color=color)
+                                          for k in range(n)]))
+    glows = [VGroup(*[Circle(radius=0.38 + 0.12 * i, color=YELLOW, stroke_width=0, fill_opacity=0.18).move_to(c[1].bulb)
+                      for i in range(3)]) for c in circ[1] if getattr(c[1], "kind", "") == "bulb"] if light_bulbs else []
+    scene.add(dots)
+    scene.play(*[FadeIn(gl) for gl in glows], t.animate.set_value(seconds / 4), run_time=seconds, rate_func=linear)
+    scene.remove(dots)
+    return VGroup(*glows)

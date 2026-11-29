@@ -146,3 +146,61 @@ def pie_chart(values, labels=None, radius=1.8, colors=None, font_size=26):
 def line_chart(axes, xs, ys, color=A_COL):
     """Points joined by lines on axes (a time series); draw with Create()."""
     return axes.plot_line_graph(xs, ys, line_color=color, vertex_dot_radius=0.05, vertex_dot_style={"color": color})
+
+
+def heatmap(matrix, row_labels=None, col_labels=None, cell=0.6, low=BLUE_E, high=YELLOW, show_values=True, font_size=22):
+    """A grid of colored cells, color = value (attention weights, correlations, confusion matrices,
+    probabilities, temperatures). Returns VGroup(cells, labels); cells[r][c] is VGroup(square, value)."""
+    M = np.array(matrix, float)
+    lo, hi = M.min(), M.max()
+    cells = VGroup()
+    for r, row in enumerate(M):
+        rg = VGroup()
+        for c, v in enumerate(row):
+            a = 0 if hi == lo else (v - lo) / (hi - lo)
+            sq = Square(cell, stroke_color=BLACK, stroke_width=1, fill_color=interpolate_color(low, high, a), fill_opacity=1)
+            g = VGroup(sq)
+            if show_values:
+                g.add(MathTex(f"{v:g}", font_size=font_size, color=BLACK if a > 0.6 else WHITE).move_to(sq))
+            rg.add(g)
+        cells.add(rg.arrange(RIGHT, buff=0))
+    cells.arrange(DOWN, buff=0)
+    labs = VGroup()
+    if row_labels:
+        labs.add(*[MathTex(l, font_size=font_size + 4).next_to(cells[r], LEFT, buff=0.15) for r, l in enumerate(row_labels)])
+    if col_labels:
+        labs.add(*[MathTex(l, font_size=font_size + 4).next_to(cells[0][c], UP, buff=0.15) for c, l in enumerate(col_labels)])
+    return VGroup(cells, labs)
+
+
+def live_bars(trackers, labels, colors=None, max_value=10.0, height=3.0, width=0.6, gap=0.5, font_size=26):
+    """Bars whose heights follow ValueTrackers (energy bars KE/PE, populations, account balances): animate
+    the trackers and the bars move. Returns a VGroup with the base line, the bars and their labels."""
+    base = Line(LEFT * (len(trackers) * (width + gap)) / 2, RIGHT * (len(trackers) * (width + gap)) / 2, color=GREY_B)
+    def bar(k):  # placed from the base line every frame, so the whole chart can be moved
+        h = max(1e-3, height * trackers[k].get_value() / max_value)
+        x = base.get_left()[0] + gap / 2 + width / 2 + k * (width + gap)
+        return Rectangle(width=width, height=h, fill_color=(colors or SERIES)[k % len(colors or SERIES)], fill_opacity=0.8,
+                         stroke_width=0).move_to([x, base.get_y() + h / 2, 0])
+    xs = [base.get_left()[0] + gap / 2 + width / 2 + k * (width + gap) for k in range(len(trackers))]
+    bars_ = VGroup(*[always_redraw(lambda k=k: bar(k)) for k in range(len(trackers))])
+    labs = VGroup(*[Tex(l, font_size=font_size).move_to([xs[k], base.get_y() - 0.3, 0]) for k, l in enumerate(labels)])
+    return VGroup(base, bars_, labs)
+
+
+def regression(scene, axes, points, color=A_COL, line_color=KEY_COL, run_time=1.5, residuals=True):
+    """Scatter points, then a line that swings from flat into the least-squares fit, with residuals
+    (statistics, machine learning). Returns VGroup(dots, line, residual lines)."""
+    xs, ys = np.array([p[0] for p in points], float), np.array([p[1] for p in points], float)
+    m, c = np.polyfit(xs, ys, 1)
+    dots = VGroup(*[Dot(axes.c2p(x, y), color=color, radius=0.07) for x, y in points])
+    scene.play(LaggedStart(*[FadeIn(d, scale=0.4) for d in dots], lag_ratio=0.08), run_time=1.0)
+    slope, icpt = ValueTracker(0.0), ValueTracker(float(ys.mean()))
+    x0, x1 = axes.x_range[0], axes.x_range[1]
+    line = always_redraw(lambda: Line(axes.c2p(x0, icpt.get_value() + slope.get_value() * x0),
+                                      axes.c2p(x1, icpt.get_value() + slope.get_value() * x1), color=line_color, stroke_width=4))
+    res = always_redraw(lambda: VGroup(*[DashedLine(axes.c2p(x, y), axes.c2p(x, icpt.get_value() + slope.get_value() * x),
+                                                    color=GREY_B, stroke_width=1.5) for x, y in points]) if residuals else VGroup())
+    scene.add(res, line)
+    scene.play(slope.animate.set_value(m), icpt.animate.set_value(c), run_time=run_time)
+    return VGroup(dots, line, res)

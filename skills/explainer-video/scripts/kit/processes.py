@@ -93,3 +93,79 @@ def market(axes, demand, supply, d_color=A_COL, s_color=OK_COL):
                   Dot(e, color=KEY_COL))
         return g
     return always_redraw(build)
+
+
+def layers(names, width=6.0, height=0.7, colors=None, font_size=28, taper=0.0):
+    """Stacked layers, top first (the OSI model, Earth's layers, levels of abstraction, a food pyramid with
+    taper > 0). Peel or highlight them one at a time (Indicate, focus(), shift out)."""
+    g = VGroup()
+    for k, n in enumerate(names):
+        w = width * (1 - taper * (1 - k / max(len(names) - 1, 1))) if taper else width
+        col = (colors or SERIES)[k % len(colors or SERIES)]
+        g.add(VGroup(RoundedRectangle(corner_radius=0.08, width=w, height=height, fill_color=col, fill_opacity=0.35,
+                                      stroke_color=col, stroke_width=2), Tex(n, font_size=font_size)))
+    for b in g:
+        b[1].move_to(b[0])
+    return g.arrange(DOWN, buff=0.08)
+
+
+class Balance(VGroup):
+    """A balance scale that tips toward the heavier side (equations, comparing quantities, equilibrium,
+    weighing arguments). b = Balance(); self.add(b); b.put(self, mob, "left"); tip it with
+    self.play(b.tilt.animate.set_value(-0.2)) (negative: the left pan goes down). Loads ride in their pans."""
+
+    def __init__(self, width=5.0, color=GREY_A):
+        super().__init__()
+        self.tilt = ValueTracker(0.0)
+        self.W, self.color = width / 2, color
+        self.post = VGroup(Line(DOWN * 2, UP * 0.6, color=color, stroke_width=5),
+                           Polygon([-0.6, -2.1, 0], [0.6, -2.1, 0], [0, -1.8, 0], color=color, fill_opacity=1))
+        self.loads = {"left": VGroup(), "right": VGroup()}
+        self.beam = always_redraw(self._beam)
+        self.add(self.post, self.beam, self.loads["left"], self.loads["right"])
+
+    def _ends(self):
+        a, top = self.tilt.get_value(), self.post[0].get_end()
+        return {"left": top + np.array([-self.W * np.cos(a), self.W * np.sin(a), 0]),
+                "right": top + np.array([self.W * np.cos(a), -self.W * np.sin(a), 0])}
+
+    def _pan_bottom(self, side):
+        return self._ends()[side] + DOWN * 1.9
+
+    def _beam(self):
+        e = self._ends()
+        g = VGroup(Line(e["left"], e["right"], color=self.color, stroke_width=5))
+        for side, p in e.items():
+            pan = Arc(radius=0.7, start_angle=PI, angle=PI, color=self.color, stroke_width=4).move_to(p + DOWN * 1.55)
+            g.add(Line(p, pan.get_start(), color=GREY_B, stroke_width=1.5), Line(p, pan.get_end(), color=GREY_B, stroke_width=1.5), pan)
+        for side, load in self.loads.items():
+            if len(load):
+                load.move_to(self._pan_bottom(side) + UP * (load.height / 2 + 0.05))
+        return g
+
+    def put(self, scene, mob, side="left", run_time=0.6):
+        load = self.loads[side]
+        load.add(mob)
+        load.arrange(RIGHT, buff=0.08, aligned_edge=DOWN)
+        load.move_to(self._pan_bottom(side) + UP * (load.height / 2 + 0.05))
+        scene.play(FadeIn(mob, shift=DOWN * 0.5), run_time=run_time)
+
+
+def quadrants(labels, x_label="", y_label="", size=5.0, font_size=28, colors=None):
+    """A 2x2 grid (SWOT, urgent/important, a game-theory payoff matrix, risk maps). labels: [TL, TR, BL, BR].
+    Returns VGroup(boxes, axis labels); boxes[i] is VGroup(square, text)."""
+    s = size / 2
+    boxes = VGroup()
+    for k, (dx, dy) in enumerate([(-1, 1), (1, 1), (-1, -1), (1, -1)]):
+        col = (colors or [A_COL, B_COL, NOTE_COL, KEY_COL])[k]
+        sq = Square(s, fill_color=col, fill_opacity=0.18, stroke_color=col, stroke_width=2).move_to([dx * s / 2, dy * s / 2, 0])
+        t = Tex(labels[k], font_size=font_size)
+        if t.width > s - 0.3:
+            t.scale_to_fit_width(s - 0.3)
+        boxes.add(VGroup(sq, t.move_to(sq)))
+    axl = VGroup()
+    if x_label:
+        axl.add(Tex(x_label, font_size=font_size - 2, color=GREY_B).next_to(boxes, DOWN, buff=0.2))
+    if y_label:
+        axl.add(Tex(y_label, font_size=font_size - 2, color=GREY_B).rotate(PI / 2).next_to(boxes, LEFT, buff=0.2))
+    return VGroup(boxes, axl)

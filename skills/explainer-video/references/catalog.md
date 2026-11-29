@@ -2,8 +2,9 @@
 
 Everything below comes in with `from explainer_lib import *`. The library (scripts/kit/, one module per area)
 is a fast, tested starting point, not a limit: Manim is just Python, so when nothing here fits the idea,
-write the animation from scratch in the scene file (shapes, updaters, ValueTrackers, custom Animation
-classes).
+build the animation from scratch: references/custom.md has the toolkit and the sketch -> preview -> use loop
+(`python3 preview.py sketch.py Sketch` renders a test scene to a contact sheet you can look at).
+Full list with signatures: `python3 -c "import explainer_lib as e; e.kit_index()"`.
 
 Read references/animation.md for the principles (show the process, highlight where we are, transform
 instead of replace, variety). Signatures are in each function's docstring: `python3 -c "import explainer_lib
@@ -31,6 +32,21 @@ as e; help(e.riemann)"`.
 | a trend over time | `line_chart(axes, xs, ys)` |
 | chance / frequency | `population(n)` + `mark`, `coins` + `flip_coins`, `drop_samples`, `prob_tree` + `grow_tree` |
 | 3D shape or a surface | `Explainer3D` scene + `surface(axes, f)` + `turn_camera(self)` |
+| a note on one part of a formula | `brace_note(part, "what it means")` |
+| a wrong idea, crossed out | `strike(self, mob)` |
+| a verdict ("correct", "QED", "contradiction") | `stamp(self, text)` |
+| walking through parts one at a time | `Spotlight(first)` + `.to(next)` |
+| a tiny detail, enlarged | `magnify(self, point, at=...)` |
+| before vs after on one picture | `ghost(mob)` (faded copy left behind) |
+| "pause and think" before an answer | `ponder(self, seconds)` |
+| where we are in a long video | `ChapterMap(names)` + `.at(i)` |
+| "click here" / pointing like a tutorial | `cursor()` + `point_at(self, cur, target)` |
+| values as colors (a matrix, weights, a grid) | `heatmap(matrix, rows, cols)` |
+| quantities that trade off live (energy, money) | `live_bars(trackers, labels)` |
+| a trend fitted to data | `regression(self, axes, points)` |
+| layers / levels / a hierarchy of parts | `layers(names)` |
+| weighing two sides | `Balance()` + `.put(self, mob, side)` + tilt |
+| a 2x2 grid of categories | `quadrants([TL, TR, BL, BR], x_label, y_label)` |
 
 ## By subject (examples, not limits)
 **Calculus / analysis:** `riemann` (rectangles get thinner), `area_between` (area follows trackers),
@@ -39,7 +55,13 @@ as e; help(e.riemann)"`.
 any shape with rotating circles).
 **Algebra / arithmetic / geometry:** `number_hops` (steps on a number line), `area_model` ((a + b)^2,
 multiplication), `pie`, `fraction_bar`, `unit_circle` (sin and cos live), `triangle` (labeled corners and
-sides), `morph` (equation steps), manim's `Angle`, `RightAngle`, `Brace`.
+sides), `pythagoras` (the rearrangement proof), `trace_curve` (a dot drawing any parametric curve: cycloids,
+Lissajous figures, spirals), `morph` (equation steps), manim's `Angle`, `RightAngle`, `Brace`.
+**Complex numbers:** `complex_multiply` (the plane rotates and scales), `complex_map` (z^2, e^z deform the plane).
+**Discrete math / number theory / combinatorics:** `mod_clock` + `clock_steps` (modular arithmetic),
+`pascal` + `build_pascal`, `number_grid` + `sieve` (primes), `euclid_squares` (gcd as squares), `dot_array`.
+**Logic / digital circuits:** `Gate("AND" | "OR" | "NOT" | "XOR" | "NAND" | "NOR")` + `.evaluate(self, [1, 0])`,
+`truth_table(names, f)`.
 **Linear algebra:** `vec_plane` + `basis_vectors` + `apply_matrix` (the plane transforms; ghost grid stays),
 `matrix_tex`, `tip_to_tail` (vector sum), `project` (projection).
 **Probability / statistics / data:** `population` + `mark` (Bayes, rates), `drop_samples` on
@@ -48,18 +70,27 @@ sides), `morph` (equation steps), manim's `Angle`, `RightAngle`, `Brace`.
 **Computer science / programming:** `cells` + `Pointer` + `grey_out` (binary search, two pointers),
 `swap` (sorting), `CodeTrace` (stepping through code), `bits` + `flip_bit`, `Queue`, `Stack`, `Tape`,
 `linked_list`, `grid` + `fill_table` (dynamic programming), `node_graph` + `traverse` (BFS/DFS, trees),
-`Machine` + `run_word` (automata), `neural_net` + `forward_pass` (machine learning).
+`Machine` + `run_word` (automata), `sort_bars` + `compare_swap` + `mark_done` (sorting algorithms),
+`slide_window` (convolution, image filters, moving windows), `hash_buckets` + `into_bucket` (hash tables).
+**Machine learning / optimisation:** `neural_net` + `forward_pass`, `gradient_descent` (a ball stepping
+downhill), `regression` (fitting a line, residuals), `heatmap` (attention, confusion matrices).
 **Physics / engineering:** `pendulum`, `spring_mass` (drive with `oscillate(tracker, A, T, damping)`),
 `projectile` (+ TracedPath), `wave` (travelling), `field` and `flow` (vector fields, stream lines),
-`coulomb` + `charge_dots` (electric fields), `forces` (free-body diagrams), `orbit`, `lens_diagram` (optics).
+`coulomb` + `charge_dots` (electric fields), `forces` (free-body diagrams), `orbit`, `lens_diagram` (optics),
+`refraction` (Snell's law, total internal reflection), `GasBox` (particles: gases, diffusion, temperature),
+`circuit` + `flow_current` (batteries, resistors, bulbs, switches), `live_bars` (energy bars).
 **Chemistry:** `chem` (structural formulas, chemfig syntax), `reaction` (equations, mhchem syntax),
-`molecule` (ball and stick), `bohr` + `spin_shells` (atoms), `element_tile`.
+`molecule` (ball and stick), `bohr` + `spin_shells` (atoms), `element_tile`, `energy_diagram` (activation
+energy, Delta H, catalysts).
 **Biology / earth science:** `cycle` (water cycle, cell cycle, Krebs), `dna` + `unzip`, `flowchart` + `walk`
 (pathways), `population` (genetics ratios), `bars` (populations over time).
 **History / social sciences / humanities:** `timeline` + `drop_events`, `quote_card`, `flowchart` (causes ->
-effects), `split_screen` (two sides of an argument), `RecapPanel`, `node_graph` (family trees, alliances).
+effects), `split_screen` (two sides of an argument), `Balance` (weighing arguments), `RecapPanel`,
+`node_graph` (family trees, alliances), `layers` (social strata, levels of government).
 **Economics / business:** `market` (supply and demand, curves shift, equilibrium follows), `line_chart`,
-`bars`, `pie_chart`, `area_between` (surplus).
+`bars`, `pie_chart`, `area_between` (surplus), `quadrants` (SWOT, payoff matrices), `live_bars`.
+**Networks / systems / engineering:** `layers` (OSI model, software stacks), `flowchart`, `node_graph`,
+`circuit`, `Gate`.
 
 ## Manim's own toolbox (use directly; all imported)
 - Creation: Write, Create, DrawBorderThenFill, ShowIncreasingSubsets, SpiralIn, AddTextWordByWord,

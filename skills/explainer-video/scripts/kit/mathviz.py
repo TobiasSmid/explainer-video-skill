@@ -264,3 +264,73 @@ def project(scene, v, onto, origin=ORIGIN, color=KEY_COL, run_time=1.0):
     scene.play(Create(drop), run_time=run_time * 0.6)
     scene.play(GrowArrow(shadow), run_time=run_time)
     return VGroup(drop, shadow)
+
+
+# ---- More math: complex numbers, rearrangement proofs, curves, optimisation ----
+def complex_multiply(scene, plane, z, extra=(), run_time=2.0):
+    """Multiplying by the complex number z as a motion of the whole plane: rotate by arg z, scale by |z|.
+    plane: a ComplexPlane (call plane.prepare_for_nonlinear_transform() first for curved maps)."""
+    scene.play(ApplyComplexFunction(lambda w: w * z, plane), *[ApplyComplexFunction(lambda w: w * z, m) for m in extra],
+               run_time=run_time)
+
+
+def complex_map(scene, plane, f, run_time=3.0):
+    """Any complex function f as a deformation of the plane (z^2, e^z, 1/z...)."""
+    plane.prepare_for_nonlinear_transform()
+    scene.play(ApplyComplexFunction(f, plane), run_time=run_time)
+
+
+def pythagoras(scene, a=1.2, b=2.0, center=ORIGIN, run_time=1.2):
+    """The rearrangement proof of a^2 + b^2 = c^2: four right triangles in an (a+b) square leave c^2 empty,
+    then slide to leave a^2 + b^2 empty. Returns VGroup(square, triangles, labels)."""
+    s = a + b
+    o = np.array(center, float) + np.array([-s / 2, -s / 2, 0])
+    P = lambda x, y: o + np.array([x, y, 0])
+    big = Square(s).move_to(o + np.array([s / 2, s / 2, 0])).set_stroke(WHITE, 3)
+    tri = lambda *pts: Polygon(*[P(*q) for q in pts], fill_color=A_COL, fill_opacity=0.6, stroke_color=WHITE, stroke_width=2)
+    T = VGroup(tri((0, 0), (b, 0), (0, a)), tri((b, 0), (s, 0), (s, b)), tri((s, b), (s, s), (a, s)), tri((a, s), (0, s), (0, a)))
+    c2 = MathTex("c^2", color=KEY_COL).move_to(P(s / 2, s / 2))
+    scene.play(Create(big), LaggedStart(*[DrawBorderThenFill(t) for t in T], lag_ratio=0.2), run_time=run_time)
+    scene.play(Write(c2), run_time=0.6)
+    # slide (no turning) the triangles into two a-by-b rectangles: the empty space is now a^2 + b^2
+    shifts = [np.zeros(3), np.array([0, a, 0]), np.array([-a, -b, 0]), np.array([b, 0, 0])]
+    labs = VGroup(MathTex("a^2", color=KEY_COL).move_to(P(b + a / 2, a / 2)), MathTex("b^2", color=KEY_COL).move_to(P(b / 2, a + b / 2)))
+    scene.play(FadeOut(c2), *[t.animate.shift(d) for t, d in zip(T, shifts) if np.any(d)], run_time=run_time * 1.5)
+    scene.play(Write(labs), run_time=0.6)
+    return VGroup(big, T, labs)
+
+
+def trace_curve(scene, axes_or_none, fx, fy, t_range, color=KEY_COL, run_time=3.0, show_dot=True):
+    """A dot drawing a parametric curve (fx(t), fy(t)) as t runs (cycloids, Lissajous figures, orbits, spirals);
+    the drawn path stays. Coordinates are axes units if axes are given, else scene units. Returns the path."""
+    to = (lambda x, y: axes_or_none.c2p(x, y)) if axes_or_none is not None else (lambda x, y: np.array([x, y, 0]))
+    t = ValueTracker(t_range[0])
+    dot = always_redraw(lambda: Dot(to(fx(t.get_value()), fy(t.get_value())), color=color, radius=0.07))
+    path = TracedPath(dot.get_center, stroke_color=color, stroke_width=3)
+    scene.add(path, dot)
+    scene.play(t.animate.set_value(t_range[1]), run_time=run_time, rate_func=linear)
+    scene.remove(dot)
+    if show_dot:
+        scene.add(Dot(to(fx(t_range[1]), fy(t_range[1])), color=color, radius=0.07))
+    return path
+
+
+def gradient_descent(scene, axes, f, df, x0, lr=0.3, steps=8, color=KEY_COL, run_time=0.5):
+    """A ball rolling downhill on the graph of f in gradient steps (optimisation, training a model), each step
+    showing the slope it follows. Returns the ball."""
+    x = x0
+    ball = Dot(axes.c2p(x, f(x)), radius=0.11, color=color).set_z_index(5)
+    scene.play(FadeIn(ball, scale=0.5), run_time=0.3)
+    for _ in range(steps):
+        slope = df(x)
+        d = normalize(axes.c2p(x + 1, f(x) + slope) - axes.c2p(x, f(x)))
+        p = axes.c2p(x, f(x))
+        tan = Line(p - d * 0.8, p + d * 0.8, color=GREY_B, stroke_width=2)
+        nx = x - lr * slope
+        path = axes.plot(f, x_range=sorted([x, nx]) if abs(nx - x) > 1e-4 else [x, x + 1e-3])
+        if nx < x:
+            path = path.reverse_direction() if hasattr(path, "reverse_direction") else path
+        scene.play(Create(tan), run_time=run_time * 0.4)
+        scene.play(MoveAlongPath(ball, path), FadeOut(tan), run_time=run_time)
+        x = nx
+    return ball

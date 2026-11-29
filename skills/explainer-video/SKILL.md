@@ -26,6 +26,7 @@ Reference files, read only when needed (they sit in `references/` next to this f
 - `references/catalog.md`: the animation library by subject and by what you want to show (text, math, data,
   CS, physics, chemistry, biology, history, economics, 3D). Read it before planning a video's visuals.
 - `references/animation.md`: what makes animation feel alive, and a variety menu.
+- `references/custom.md`: building any new animation from scratch, and previewing it before use.
 - `references/helpers.md`: the core scene helpers (narration, timing, layout, automata) with examples.
 - `references/script.md`: writing lively narration and pace tags.
 - `references/voice.md`: how the voice works; fixing a flagged word; LISTEN flags; changing the voice.
@@ -138,8 +139,9 @@ Writing for the voice (it reads exactly what you write; each beat is one Kokoro 
 - Bookmarks for exact timing: `... we take the <bookmark mark='u'/>union ...` (section 5).
 
 ## 5. Build the manim scene
-Pick visuals from references/catalog.md for this topic. Nothing there fits? Write the animation from scratch
-in the scene file (it is all Python: shapes, updaters, ValueTrackers, custom Animation classes). A 3D chapter extends `Explainer3D` instead of `Explainer`.
+Pick visuals from references/catalog.md for this topic. Nothing there fits, or a better picture comes to mind?
+Build it from scratch (references/custom.md): sketch it in a tiny scene, `python3 preview.py sketch.py Sketch`,
+look at previews/Sketch.png, then use it. A 3D chapter extends `Explainer3D` instead of `Explainer`.
 Read references/animation.md and references/helpers.md first: show the process (let things run, move,
 morph and build up), vary the animations (animation.md has a menu; never the same move beat after beat),
 land changes on words with bookmarks, guide the eye with focus() and highlights. One file per video in $EX, one scene class per chapter (renders stay

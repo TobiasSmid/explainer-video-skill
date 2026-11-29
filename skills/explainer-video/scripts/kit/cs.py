@@ -166,3 +166,74 @@ def forward_pass(scene, net, activations=None, color=KEY_COL, run_time=0.6):
             anims.append(LaggedStart(*[ShowPassingFlash(e.copy().set_stroke(color, width=2), time_width=0.5)
                                        for e in edges[i - 1]], lag_ratio=0.002))
         scene.play(*anims, run_time=run_time)
+
+
+def sort_bars(values, width=0.55, unit=0.35, color=A_COL, show_values=True, font_size=24):
+    """An array drawn as bars (sorting algorithms). Compare and swap with compare_swap(); bars[i] is the bar
+    at position i (the list is kept in step with the picture)."""
+    g = VGroup()
+    for v in values:
+        r = Rectangle(width=width, height=max(0.05, v * unit), fill_color=color, fill_opacity=0.8, stroke_width=1)
+        b = VGroup(r)
+        if show_values:
+            b.add(MathTex(str(v), font_size=font_size).next_to(r, DOWN, buff=0.1))
+        b.value = v
+        g.add(b)
+    g.arrange(RIGHT, buff=0.15, aligned_edge=DOWN)
+    return g
+
+
+def compare_swap(scene, bars, i, j, swap_if=lambda a, b: a > b, color=KEY_COL, run_time=0.6):
+    """Light up bars i and j; if swap_if(value_i, value_j), they trade places. Returns True if swapped."""
+    a, b = bars[i], bars[j]
+    scene.play(a[0].animate.set_fill(color), b[0].animate.set_fill(color), run_time=run_time * 0.35)
+    swapped = swap_if(a.value, b.value)
+    if swapped:
+        pa, pb = a.get_x(), b.get_x()
+        scene.play(a.animate(path_arc=-PI / 2).set_x(pb), b.animate(path_arc=-PI / 2).set_x(pa), run_time=run_time)
+        bars.submobjects[i], bars.submobjects[j] = b, a
+    scene.play(bars[i][0].animate.set_fill(A_COL), bars[j][0].animate.set_fill(A_COL), run_time=run_time * 0.25)
+    return swapped
+
+
+def mark_done(scene, bars, idxs, color=OK_COL, run_time=0.3):
+    scene.play(*[bars[i][0].animate.set_fill(color) for i in idxs], run_time=run_time)
+
+
+def slide_window(scene, grid_cells, size, positions, color=KEY_COL, run_time=0.5, marks=None, on_step=None):
+    """A window of `size` (rows, cols) sliding over a 2D arrangement of cells (convolution, image filters,
+    moving averages, pattern search). grid_cells[r][c] are the cells; positions: [(r, c), ...] top-left corners.
+    on_step(k, covered_cells) can return extra animations per step. Returns the window."""
+    def covered(r, c):
+        return VGroup(*[grid_cells[r + i][c + j] for i in range(size[0]) for j in range(size[1])])
+    win = SurroundingRectangle(covered(*positions[0]), color=color, buff=0.03, stroke_width=5)
+    scene.play(Create(win), run_time=0.4)
+    for k, (r, c) in enumerate(positions):
+        if marks and k < len(marks) and marks[k]:
+            scene.wait_until_bookmark(marks[k])
+        cv = covered(r, c)
+        extra = on_step(k, cv) if on_step else []
+        scene.play(win.animate.move_to(cv), *extra, run_time=run_time)
+    return win
+
+
+def hash_buckets(n, width=1.0, height=0.6, font_size=26):
+    """n numbered buckets in a column (hash tables, bins); add items with into_bucket()."""
+    g = VGroup()
+    for k in range(n):
+        g.add(VGroup(Rectangle(width=width, height=height, color=GREY_B, stroke_width=2),
+                     MathTex(str(k), font_size=font_size, color=GREY_B)))
+        g[-1][1].next_to(g[-1][0], LEFT, buff=0.15)
+    g.arrange(DOWN, buff=0.08)
+    g.items = {k: VGroup() for k in range(n)}
+    return g
+
+
+def into_bucket(scene, buckets, item, k, run_time=0.6, color=KEY_COL):
+    """Move an item (any mobject) into bucket k, chaining after what is already there."""
+    row = buckets.items[k]
+    h = min(item.height, buckets[k][0].height * 0.7)
+    w = item.width * h / item.height
+    target = (row[-1].get_right() + RIGHT * (0.2 + w / 2)) if len(row) else buckets[k][0].get_center()
+    scene.play(item.animate.scale_to_fit_height(h).move_to(target), Indicate(buckets[k][0], color=color), run_time=run_time)
+    row.add(item)
