@@ -364,28 +364,61 @@ def state(label, accepting=False, color=WHITE):
     g.add(MathTex(label, font_size=36).set_z_index(6))  # stays readable when a token sits on the state
     return g
 
+def _tipped(path, color, size=0.2):
+    """The drawn arrow for a path: the curve itself plus a hand-placed head. (manim's add_tip reshapes a
+    curved path to make room for the head, so the drawn loop no longer matched the path: labels placed
+    against the path then sat on the drawn line.)"""
+    end = path.get_end()
+    d = normalize(end - path.point_from_proportion(0.97))
+    base, side = end - d * size, rotate_vector(d, PI / 2) * size * 0.5
+    head = Polygon(end, base + side, base - side, color=color, fill_opacity=1, stroke_width=0)
+    keep = max(0.5, 1 - size * 0.7 / max(path.get_arc_length(), 1e-6))
+    line = VMobject().pointwise_become_partial(path, 0, keep).set_stroke(color, width=3).set_fill(opacity=0)
+    return VGroup(line, head)
+
 def edge(s1, s2, angle=0.0, color=GREY_B):
     """Returns (path, arrow). angle>0 bends to the left of travel (s1->s2 rightward = arc on top).
-    Use `path` for MoveAlongPath (the arrow has a tip, which distorts movement)."""
+    The arrow is drawn exactly along `path`; use `path` for MoveAlongPath."""
     d = normalize(s2.get_center() - s1.get_center())
     p1 = s1.get_center() + R * rotate_vector(d, angle / 2)
     p2 = s2.get_center() + R * rotate_vector(-d, -angle / 2)
     path = ArcBetweenPoints(p1, p2, angle=-angle) if angle else Line(p1, p2)
-    arrow = path.copy().set_color(color).set_stroke(width=3)
-    arrow.add_tip(tip_length=0.2, tip_width=0.2)
-    return path, arrow
+    return path, _tipped(path, color)
 
-def loop(s, color=GREY_B):
-    c = s.get_center()
-    p1 = c + R * np.array([np.cos(125 * DEGREES), np.sin(125 * DEGREES), 0])
-    p2 = c + R * np.array([np.cos(55 * DEGREES), np.sin(55 * DEGREES), 0])
+def loop(s, color=GREY_B, direction=UP):
+    """A self-edge on the `direction` side of the state (UP, DOWN, LEFT, RIGHT or any vector)."""
+    c, a = s.get_center(), angle_of_vector(direction)
+    p1 = c + R * np.array([np.cos(a + 35 * DEGREES), np.sin(a + 35 * DEGREES), 0])
+    p2 = c + R * np.array([np.cos(a - 35 * DEGREES), np.sin(a - 35 * DEGREES), 0])
     path = ArcBetweenPoints(p1, p2, angle=-1.5 * PI)
-    arrow = path.copy().set_color(color).set_stroke(width=3)
-    arrow.add_tip(tip_length=0.18, tip_width=0.18)
-    return path, arrow
+    return path, _tipped(path, color, size=0.18)
 
-def elabel(path, text, direction=UP, buff=0.12, color=WHITE):
-    return MathTex(text, font_size=30, color=color).next_to(path.point_from_proportion(0.5), direction, buff=buff)
+def _samples(mob, n=60):
+    """Points along every curve in mob (for keeping labels clear of lines)."""
+    pts = []
+    for m in mob.family_members_with_points():
+        if isinstance(m, Polygon):
+            pts += list(m.get_vertices())
+        else:
+            pts += [m.point_from_proportion(x) for x in np.linspace(0, 1, n)]
+    return np.array(pts) if pts else np.zeros((0, 3))
+
+def clear_of(label, obstacles, direction, margin=0.07, step=0.04, tries=40):
+    """Move `label` along `direction` until no line of `obstacles` (mobjects) passes through it."""
+    pts = np.vstack([_samples(o) for o in obstacles]) if obstacles else np.zeros((0, 3))
+    d = normalize(direction)
+    for _ in range(tries):
+        l, r = label.get_left()[0] - margin, label.get_right()[0] + margin
+        b, tp = label.get_bottom()[1] - margin, label.get_top()[1] + margin
+        if not len(pts) or not np.any((pts[:, 0] > l) & (pts[:, 0] < r) & (pts[:, 1] > b) & (pts[:, 1] < tp)):
+            break
+        label.shift(d * step)
+    return label
+
+def elabel(path, text, direction=UP, buff=0.12, color=WHITE, avoid=()):
+    """An edge label next to the middle of `path`; also kept clear of the mobjects in `avoid`."""
+    lab = MathTex(text, font_size=30, color=color).next_to(path.point_from_proportion(0.5), direction, buff=buff)
+    return clear_of(lab, [path, *avoid], direction)
 
 def start_arrow(s, length=0.8):
     end = s.get_left()
@@ -406,11 +439,12 @@ class Machine(VGroup):
         ok = m.run(self, "0110", tape=row) # a token travels the edges, the state glows, the tape steps along
 
     Edges between the same two states share one arrow ("0,1"); opposite edges bend apart; a state's own
-    edges become a loop above it. An NFA: give a set of targets, e.g. {("q", "a"): {"q", "r"}} (drawn,
+    edges become a loop above it, or below/beside it when other edges come in from above (or say where:
+    loops={"q": DOWN}). Every label is pushed clear of every line. An NFA: give a set of targets, e.g. {("q", "a"): {"q", "r"}} (drawn,
     but run() follows the first target only; show branching with your own tokens).
     """
 
-    def __init__(self, positions, delta, start, accept=(), color=WHITE, labels=None, font_size=30):
+    def __init__(self, positions, delta, start, accept=(), color=WHITE, labels=None, font_size=30, loops=None):
         super().__init__()
         self.color, self.start, self.accept = color, start, set(accept)
         self.delta = {k: (v if isinstance(v, str) else sorted(v)[0]) for k, v in delta.items()}
@@ -422,23 +456,44 @@ class Machine(VGroup):
             for d in ([dst] if isinstance(dst, str) else sorted(dst)):
                 pairs.setdefault((src, d), []).append(sym)
         self.paths, self.arrows, self.elabels = {}, VGroup(), VGroup()
-        for (src, dst), syms in pairs.items():
-            s1, s2 = self.states[src], self.states[dst]
-            if src == dst:
-                path, arrow = loop(s1)
-                lab = MathTex(",".join(syms), font_size=font_size).next_to(path, UP, buff=0.08)
-            else:
-                bend = 0.5 if (dst, src) in pairs else 0.0
-                path, arrow = edge(s1, s2, angle=bend)
-                d = normalize(s2.get_center() - s1.get_center())
-                side = rotate_vector(d, PI / 2)  # the arc bulges to the left of travel
-                lab = MathTex(",".join(syms), font_size=font_size).move_to(
-                    path.point_from_proportion(0.5) + side * 0.25)
-            self.paths[(src, dst)] = (path, arrow)
-            self.arrows.add(arrow)
-            self.elabels.add(lab)
         self.start_arrow = start_arrow(self.states[start], length=0.6).set_color(color)
+        loops, places = dict(loops or {}), []
+        for (src, dst), syms in pairs.items():  # edges between states first, so loops can avoid them
+            if src == dst:
+                continue
+            s1, s2 = self.states[src], self.states[dst]
+            path, arrow = edge(s1, s2, angle=0.5 if (dst, src) in pairs else 0.0)
+            side = rotate_vector(normalize(s2.get_center() - s1.get_center()), PI / 2)  # arcs bulge this way
+            self.paths[(src, dst)] = (path, arrow)
+            places.append(((src, dst), ",".join(syms), path.point_from_proportion(0.5) + side * 0.22, side))
+        for (src, dst), syms in pairs.items():
+            if src != dst:
+                continue
+            s = self.states[src]
+            path, arrow = loop(s, direction=loops.get(src, self._free_side(src, pairs, s)))
+            out = normalize(path.point_from_proportion(0.5) - s.get_center())
+            self.paths[(src, src)] = (path, arrow)
+            places.append(((src, src), ",".join(syms), path.point_from_proportion(0.5) + out * 0.22, out))
+        self.arrows.add(*[a for _, a in self.paths.values()])
+        lines = [*self.arrows, self.start_arrow, *[st[0] for st in self.states.values()]]
+        self.labels_of = {}
+        for key, text, at, out in places:
+            lab = clear_of(MathTex(text, font_size=font_size).move_to(at), lines, out)
+            self.labels_of[key] = lab
+            self.elabels.add(lab)
         self.add(*self.states.values(), self.arrows, self.elabels, self.start_arrow)
+
+    def _free_side(self, q, pairs, s):
+        """UP unless edges (or the start arrow) come in near the top; then the emptiest of the 4 sides."""
+        dirs = [self.states[b if a == q else a].get_center() - s.get_center()
+                for a, b in pairs if (a == q) != (b == q)]
+        if q == self.start:
+            dirs.append(LEFT)
+        angles = [angle_of_vector(d) for d in dirs]
+        gap = lambda side: min([abs((angle_of_vector(side) - a + PI) % TAU - PI) for a in angles] or [PI])
+        if gap(UP) >= 60 * DEGREES:
+            return UP
+        return max([DOWN, RIGHT, LEFT, UP], key=gap)
 
     def build(self, scene, run_time=2.4):
         """Draw the machine: states pop in one by one, arrows draw themselves, labels fade in."""
@@ -474,15 +529,20 @@ def run_word(scene, machines, word, tape=None, step=0.7, pair=None, verdict=True
     label of the current states, `pair=(mob, fmt)` with fmt(states) -> TeX to choose the text. `verdict`:
     flash the accepting machines green and shake the rejecting ones at the end. `marks`: one bookmark name per
     symbol, so each step starts exactly when the narration says that symbol. Returns one bool per machine.
-    Tokens fade out at the end unless keep_tokens (then they are in scene.tokens)."""
+    A bright ring marks the current state of each machine and travels with its token; the label of each
+    edge taken lights up as it is used. Tokens and rings fade out at the end unless keep_tokens (then they
+    are in scene.tokens)."""
     cur = [m.start for m in machines]
     toks = [token(m.color).move_to(m.states[m.start]) for m in machines]
+    # "you are here": a bright ring around the current state that travels with the token
+    halos = [Circle(radius=R + 0.13, color=KEY_COL, stroke_width=5).move_to(m.states[m.start]).set_z_index(4)
+             for m in machines]
     fmt, label = None, None
     if pair is not None:
         label, fmt = pair if isinstance(pair, tuple) else (pair, None)
         fmt = fmt or (lambda qs: "(" + ", ".join(qs) + ")")
     scene.play(*[FadeIn(t, scale=0.5) for t in toks], *[m.glow(q) for m, q in zip(machines, cur)],
-               run_time=0.4)
+               *[GrowFromCenter(h) for h in halos], run_time=0.4)
     if label is not None and label in scene.mobjects:
         live = label                     # the label is already on screen: it starts counting from there
     elif label is not None:
@@ -498,9 +558,13 @@ def run_word(scene, machines, word, tape=None, step=0.7, pair=None, verdict=True
             anims += [cell[0].animate.set_stroke(KEY_COL, width=5), cell[1].animate.set_color(KEY_COL)]
             if i:
                 anims += [tape[i - 1][0].animate.set_stroke(GREY_B, width=2), tape[i - 1][1].animate.set_color(GREY_C)]
-        for m, t, q, n in zip(machines, toks, cur, nxt):
+        for m, t, h, q, n in zip(machines, toks, halos, cur, nxt):
             arrow = m.paths[(q, n)][1]
+            lab = m.labels_of.get((q, n))
+            if lab is not None:  # the label of the edge taken lights up: this is WHY it goes this way
+                anims.append(Indicate(lab, color=KEY_COL, scale_factor=1.35))
             anims += [MoveAlongPath(t, _trip(m, q, n), rate_func=smooth),
+                      MoveAlongPath(h, _trip(m, q, n), rate_func=smooth),
                       ShowPassingFlash(arrow.copy().set_stroke(m.color, width=7), time_width=0.6),
                       *([m.glow(q, False)] if q != n else []), m.glow(n)]
         scene.play(*anims, run_time=step)
@@ -518,9 +582,9 @@ def run_word(scene, machines, word, tape=None, step=0.7, pair=None, verdict=True
                    *[m.states[q][0].animate.set_stroke(OK_COL if good else BAD_COL) for m, q, good in zip(machines, cur, ok)],
                    run_time=0.8)
     if keep_tokens:
-        scene.tokens = VGroup(*toks)
+        scene.tokens = VGroup(*toks, *halos)
     else:
-        scene.play(*[FadeOut(t) for t in toks], run_time=0.3)
+        scene.play(*[FadeOut(t) for t in toks], *[FadeOut(h) for h in halos], run_time=0.3)
     if label is not None:
         scene.pair_label = live  # the live label stays on screen; FadeOut(scene.pair_label) when done
     return ok
@@ -549,3 +613,124 @@ def unfocus(scene, run_time=0.6):
     if dimmed:
         scene.play(*[Restore(m) for m in dimmed], run_time=run_time)
     scene._dimmed = []
+
+
+# ---- General "living" helpers: any topic ----
+def live_number(tracker, label=None, num_decimal_places=2, font_size=40, color=WHITE):
+    """A number that always shows tracker's value (with an optional TeX label in front, e.g. "x ="):
+    v = ValueTracker(0); n = live_number(v, "x =").to_corner(UR); self.add(n); self.play(v.animate.set_value(3))."""
+    num = DecimalNumber(tracker.get_value(), num_decimal_places=num_decimal_places, font_size=font_size, color=color)
+    num.add_updater(lambda m: m.set_value(tracker.get_value()))
+    if label is None:
+        return num
+    lab = MathTex(label, font_size=font_size, color=color)
+    return VGroup(lab, num).arrange(RIGHT, buff=0.15)  # .arrange keeps them side by side while the number changes
+
+
+def trace_point(axes, f, tracker, color=KEY_COL, lines=True, tangent=False, tangent_len=2.5):
+    """A dot riding on the graph of f at x = tracker (plus dashed lines to both axes, and optionally the
+    tangent line). Returns a VGroup that redraws itself; animate tracker to move it."""
+    def build():
+        x = tracker.get_value()
+        p = axes.c2p(x, f(x))
+        g = VGroup(Dot(p, color=color, radius=0.08).set_z_index(5))
+        if lines:
+            g.add(DashedLine(axes.c2p(x, 0), p, color=color, stroke_width=2),
+                  DashedLine(axes.c2p(0, f(x)), p, color=color, stroke_width=2))
+        if tangent:
+            h = 1e-4
+            slope = (f(x + h) - f(x - h)) / (2 * h)
+            d = normalize(axes.c2p(x + 1, f(x) + slope) - axes.c2p(x, f(x)))
+            g.add(Line(p - d * tangent_len / 2, p + d * tangent_len / 2, color=color, stroke_width=3))
+        return g
+    return always_redraw(build)
+
+
+def swap(scene, row, i, j, run_time=0.8, color=KEY_COL):
+    """Swap the contents of cells i and j of a cells() row along arcs (sorting, permutations). The row's
+    list order is swapped too, so row[i] keeps meaning 'the cell at position i'."""
+    a, b = row[i][1], row[j][1]
+    scene.play(a.animate.set_color(color), b.animate.set_color(color), run_time=0.2)
+    scene.play(a.animate(path_arc=-PI / 2).move_to(row[j][0]), b.animate(path_arc=-PI / 2).move_to(row[i][0]),
+               run_time=run_time)
+    row[i].remove(a); row[j].remove(b)
+    row[i].add(b); row[j].add(a)
+    scene.play(a.animate.set_color(WHITE), b.animate.set_color(WHITE), run_time=0.2)
+
+
+def node_graph(vertices, edges, layout="kamada_kawai", labels=True, directed=False, color=WHITE, **kwargs):
+    """A graph or tree (networks, search, trees, dependencies) with readable labels:
+    g = node_graph([1, 2, 3, 4], [(1, 2), (1, 3), (3, 4)], layout="tree", root_vertex=1).
+    layout: "kamada_kawai", "circular", "tree" (pass root_vertex=...), or a dict {v: (x, y)}."""
+    if isinstance(layout, dict):
+        layout = {v: np.array([*p, 0]) for v, p in layout.items()}
+    if labels is True:  # manim's own labels come out black on these vertices: make readable ones
+        labels = {v: MathTex(str(v), font_size=30, color=WHITE).set_z_index(6) for v in vertices}
+    cfg = {"layout": layout, "labels": labels,
+           "vertex_config": {"radius": 0.3, "color": BLACK, "stroke_color": color, "stroke_width": 3, "fill_opacity": 1},
+           "edge_config": {"stroke_color": GREY_B, "stroke_width": 3}}
+    if layout == "tree" and "root_vertex" in kwargs:
+        cfg["layout_config"] = {"root_vertex": kwargs.pop("root_vertex")}
+    cfg.update(kwargs)
+    return (DiGraph if directed else Graph)(vertices, edges, **cfg)
+
+
+def traverse(scene, g, order, color=KEY_COL, step=0.6, marks=None, label_visits=False):
+    """Visit vertices of a node_graph() in `order` (BFS, DFS, a path, an algorithm's steps): a token travels
+    each edge used, the vertex lights up, and optionally gets its visit number. `marks`: one bookmark per
+    visit, so each one lands on its word. Returns the token (FadeOut when done)."""
+    tok = token(color).move_to(g.vertices[order[0]])
+    nums = VGroup()
+    for k, v in enumerate(order):
+        if marks and k < len(marks) and marks[k]:
+            scene.wait_until_bookmark(marks[k])
+        anims = [g.vertices[v].animate.set_fill(color, opacity=0.35).set_stroke(color)]
+        if k == 0:
+            anims.append(FadeIn(tok, scale=0.5))
+        else:
+            u = order[k - 1]
+            e = g.edges.get((u, v)) or g.edges.get((v, u))
+            anims.append(MoveAlongPath(tok, Line(g.vertices[u].get_center(), g.vertices[v].get_center()),
+                                       rate_func=smooth))
+            if e is not None:
+                anims.append(e.animate.set_stroke(color, width=5))
+        if label_visits:
+            n = MathTex(str(k + 1), font_size=26, color=color).next_to(g.vertices[v], UR, buff=0.02)
+            nums.add(n)
+            anims.append(FadeIn(n, scale=0.6))
+        scene.play(*anims, run_time=step)
+    scene.visit_numbers = nums
+    return tok
+
+
+def flowchart(steps, direction=RIGHT, width=2.6, font_size=28, color=GREY_B, buff=0.6):
+    """Boxes with arrows between them for any process (a pipeline, a biological cycle, cause -> effect,
+    the steps of an algorithm). steps: list of short texts. Returns VGroup(boxes, arrows); for a long list
+    use direction=DOWN or two rows."""
+    boxes = VGroup()
+    for s in steps:
+        t = Tex(s, font_size=font_size)
+        if t.width > width - 0.3:
+            t.scale_to_fit_width(width - 0.3)
+        boxes.add(VGroup(RoundedRectangle(corner_radius=0.12, width=width, height=max(0.9, t.height + 0.4),
+                                          color=color, stroke_width=2), t))
+    boxes.arrange(direction, buff=buff)
+    arrows = VGroup(*[Arrow(a.get_edge_center(direction), b.get_edge_center(-direction), buff=0.08,
+                            stroke_width=3, color=color, max_tip_length_to_length_ratio=0.35)
+                      for a, b in zip(boxes, boxes[1:])])
+    return VGroup(boxes, arrows)
+
+
+def walk(scene, chart, color=KEY_COL, step=0.7, marks=None, upto=None):
+    """Light up a flowchart() step by step: a pulse runs along each arrow, the next box lights up.
+    `marks`: one bookmark per step. `upto`: stop after that many boxes."""
+    boxes, arrows = chart
+    n = len(boxes) if upto is None else upto
+    for k in range(n):
+        if marks and k < len(marks) and marks[k]:
+            scene.wait_until_bookmark(marks[k])
+        anims = [boxes[k][0].animate.set_stroke(color, width=4).set_fill(color, opacity=0.12)]
+        if k:
+            anims += [ShowPassingFlash(arrows[k - 1].copy().set_stroke(color, width=6), time_width=0.6),
+                      boxes[k - 1][0].animate.set_stroke(GREY_B, width=2).set_fill(opacity=0)]
+        scene.play(*anims, run_time=step)

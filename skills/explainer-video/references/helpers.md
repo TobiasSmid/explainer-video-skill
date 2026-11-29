@@ -80,6 +80,23 @@ self.play(*reset([mA, mB]))               # clear glows and accept/reject colors
   An on-screen `pair` mobject is reused (it starts counting from there).
 - `m.glow(q)` / `m.glow(q, False)`: fill or empty one state; `m.states[q]`, `m.paths[(src, dst)] = (path, arrow)`.
 
+## Living helpers for any subject
+```python
+v = ValueTracker(0.3)
+self.add(trace_point(axes, f, v, tangent=True), live_number(v, "x =").to_corner(UR))
+self.play(v.animate.set_value(2.8), run_time=2)          # the dot rides the graph, the number counts along
+swap(self, row, 0, 2)                                    # two cells of a cells() row trade places along arcs
+g = node_graph([1, 2, 3, 4], [(1, 2), (1, 3), (3, 4)], layout="tree", root_vertex=1)
+tok = traverse(self, g, [1, 2, 3, 4], label_visits=True, marks=[...])  # visit order, lit nodes and edges
+ch = flowchart(["light hits the leaf", "water is split", "sugar is built"])   # any process
+walk(self, ch, marks=[...])                              # a pulse runs along each arrow, the box lights up
+```
+- `node_graph(..., directed=True)` for a DiGraph; layout "kamada_kawai", "circular", "tree" or {v: (x, y)}.
+  `traverse` leaves the visit numbers in `self.visit_numbers` and returns the token (FadeOut both).
+- `flowchart(steps, direction=DOWN)` for a vertical process; `walk(..., upto=2)` to stop part-way.
+- In run_word a yellow ring marks each machine's current state and travels with its token, and the label
+  of the edge taken lights up.
+
 ## Attention
 - `focus(self, *keep)` dims everything else; `unfocus(self)` restores (call it before changing dimmed objects).
 

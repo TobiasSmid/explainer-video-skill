@@ -1,42 +1,65 @@
-# Animations that feel alive (3b1b style)
+# Animations that feel alive (3b1b style, any subject)
 
 Read this with references/helpers.md before writing a scene. The goal: the screen is never a slide. Things
-are built, they move, they run, and the eye is always guided to what the narration is about.
+are built, they move, they run, they change into each other, and the eye is always guided to what the
+narration is about. Nothing here is tied to one subject.
 
 ## Principles
-- **Show the process, not just the result.** If the topic has something that runs (a machine reading a word,
-  a stack growing, a derivation step, a proof case), let it run on screen. `run_word()` does this for
-  automata: a token travels each edge, the edge flashes, the state glows, the tape steps along.
-- **Transform, don't replace.** When an idea becomes the next idea, morph it (`morph()`, `Transform`,
-  `ReplacementTransform`, moving an object to its new place). FadeOut + FadeIn breaks the thread; use it only
-  between sections.
-- **Build things up in front of the viewer.** `Machine.build()` pops states in, draws arrows, then labels.
-  Formulas grow piece by piece with `morph()`. Never let a finished diagram just appear.
-- **Every narration beat changes something.** A beat where nothing moves for 10 s feels dead. At least one
-  meaningful change per beat, landed on its word with a bookmark.
-- **Land animations on words.** Bookmarks for every reveal (`wait_until_bookmark`), and `marks=` in
-  `run_word()` so each step happens as the narrator says that symbol.
-- **Guide the eye.** `focus(self, thing)` dims everything else (unfocus to undo). `Indicate`, `Circumscribe`
-  and `Flash` point at things; `zoom_to()` moves in for detail.
-- **Live values.** Labels that update as things run (the pair label in run_word, a counter with
-  `DecimalNumber` + `ValueTracker`, `always_redraw` for anything that follows a moving object).
-- **Success and failure are visible.** Green flash on accept (OK_COL), a shake and red on reject (BAD_COL).
-- **Let the viewer predict.** Before a run, ask "where will it end up?" in the narration, hold the picture
-  ([pause 0.5]), then run it.
-- **Keep it calm.** One thing moves at a time unless the point is that things move together (lockstep runs).
-  Animations 0.5-2 s; holds between them are fine as long as each beat has its moment.
+- **Show the process, not just the result.** If something happens over time (an algorithm runs, a machine
+  reads input, a quantity grows, a reaction proceeds, events unfold, a proof goes case by case), let it
+  happen on screen, step by step, landed on the words.
+- **Make the current position obvious.** While stepping through anything, the viewer must see where we are
+  right now: a ring or glow on the current state/node/box/cell (run_word, traverse, walk do this), the
+  thing being read lit up, what is done greyed out, what is next still plain.
+- **Transform, don't replace.** When one idea becomes the next, morph it (`morph()`, `Transform`,
+  `ReplacementTransform`, `TransformFromCopy`, moving an object to its new place). FadeOut + FadeIn breaks the
+  thread; use it between sections.
+- **Build things up in front of the viewer.** Diagrams assemble piece by piece, formulas grow step by step.
+- **Every narration beat changes something.** At least one meaningful change per beat, on its word
+  (bookmarks).
+- **Guide the eye.** `focus()` dims everything else; Indicate / Circumscribe / Flash / an arrow point at
+  things; `zoom_to()` moves in for detail.
+- **Live values.** Numbers and labels that update as things change (`live_number`, the pair label of
+  `run_word`, `always_redraw` for anything that follows a moving object).
+- **Let the viewer predict.** Ask "what happens next?" in the narration, hold ([pause 0.5]), then show it.
+- **Success, failure, contrast.** Green flash for yes/correct, a shake and red for no/wrong; show a working
+  case next to a failing one.
 
-## Patterns per topic
-- Automata / constructions: `Machine` for each machine, `run_word()` on example words (an accepted and a
-  rejected one), several machines in lockstep for product/union/intersection constructions, a live
-  pair label for the combined state.
-- NFAs: run with several tokens (one per branch, your own `token()`s), fade the dead branches out.
-- Pumping lemma: `cells()` + `segments()` for x y z, then animate pumping by copying the y cells in with
-  `TransformFromCopy` and showing the word leaving the language.
-- PDAs / Turing machines: `Stack` / `Tape` updated step by step in time with the narration.
-- Proofs with cases: one visual per case, built from the previous one, with `focus()` on the case at hand.
-- Formulas: build with `morph()` steps; color the same object the same everywhere (ctex colors).
+## Variety: a menu (rotate through it; never the same move beat after beat)
+Entrances: `Write`, `Create`, `DrawBorderThenFill`, `GrowFromCenter`, `GrowFromPoint` (out of the thing it
+comes from), `GrowArrow`, `FadeIn(shift=...)`, `SpinInFromNothing`, `LaggedStart(...)` cascades over a group,
+`TransformFromCopy` (a copy flies out of where it comes from: "this term comes from here").
+Emphasis: `Indicate`, `Circumscribe`, `Flash`, `Wiggle`, `ApplyWave`, `FocusOn`, `ShowPassingFlash` along a
+line, a growing `Underline` or `Brace` with a label, a `SurroundingRectangle` that slides from one thing to
+the next, a color change that spreads (`LaggedStart` of set_color).
+Change: `morph()` / `TransformMatchingTex` for formulas, `Transform` between shapes, `ValueTracker` sweeps
+(a parameter slides and everything follows), `always_redraw`, `Rotate`, `.animate.scale/shift`, swapping
+places along arcs (`path_arc`, `swap()`), leaving a ghost copy at 30% opacity to compare before and after.
+Camera: `zoom_to()` into a detail and back out, panning along a long object (a tape, a timeline).
+Layout moves: split screen (two cases side by side), before/after, a running counter in a corner, a small
+recap panel that collects the key facts as they are found.
+Aim per video: at least 6 different kinds of moves, and a "running" sequence in every chapter that has
+something to run.
+
+## Patterns by kind of topic (examples, not limits)
+- Anything that runs step by step (algorithms, machines, procedures, cycles): a living helper (`run_word`,
+  `traverse`, `walk`, `swap`) with the current position highlighted and each step on its word.
+- Functions, rates, change (calculus, physics, economics): `Axes` + `trace_point` with a `ValueTracker`
+  sweep, `live_number` for the value, tangent lines, Riemann rectangles (`axes.get_riemann_rectangles`)
+  that get thinner.
+- Geometry and linear algebra: `NumberPlane` + `ApplyMatrix`, shapes that transform, vectors (`Arrow`) that
+  add tip to tail.
+- Probability and statistics: bars (`BarChart`) that grow as samples come in, dots dropping into bins, a
+  live estimate converging.
+- Graphs, trees, networks, dependencies: `node_graph` + `traverse` (BFS/DFS order, a path, spreading).
+- Arrays, strings, tapes, stacks: `cells`, `swap`, `segments`, `Tape`, `Stack`.
+- Formal languages / automata: `Machine` + `run_word` (lockstep runs for product constructions).
+- Processes and causes (biology, chemistry, history, engineering): `flowchart` + `walk`, objects that move
+  between boxes, a timeline (`numline`) with events dropping onto it.
+- Proofs and arguments: one visual per case, built from the previous one, `focus()` on the case at hand, a
+  checkmark (OK_COL) as each case is done.
+- Comparisons: split screen, the same input through two methods, side by side.
 
 ## Cost
 More motion renders slower (a still frame is about twice as fast as an animated one). Spend motion on the
-moments that explain something (runs, constructions, reveals), not on decoration.
+moments that explain something, not on decoration.

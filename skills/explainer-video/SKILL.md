@@ -1,6 +1,6 @@
 ---
 name: explainer-video
-description: Make narrated, animated explainer videos in the style of 3Blue1Brown (3b1b) with Manim and a Kokoro text-to-speech voice that runs locally. Use when the user asks for an explainer or explanation video of a math, computer-science or other course topic, optionally from material they name (slides, notes, a PDF). Big topics are split into a series of videos automatically. Use instead of generic video skills for such requests.
+description: Make narrated, animated explainer videos in the style of 3Blue1Brown (3b1b) with Manim and a Kokoro text-to-speech voice that runs locally. Use when the user asks for an explainer or explanation video of any topic: a course topic in any subject (math, computer science, physics, biology, economics, history...) or anything they are curious about, optionally from material they name (slides, notes, a PDF). Big topics are split into a series of videos automatically. Use instead of generic video skills for such requests.
 ---
 
 # 3b1b-style explainer videos with voiceover
@@ -30,13 +30,14 @@ Reference files, read only when needed (they sit in `references/` next to this f
 ## 1. Find the material
 - If the user names material (lecture, slides, exercise sheet, attached file, working-folder file, project
   doc), use exactly that.
+- The skill works for any subject; nothing in it is tied to one course. Examples below are only examples.
 - If they only name a topic or course, look for their material first: attached files, project docs, the
   working folder, any connected file store (e.g. Google Drive: search the topic keywords). Prefer the newest
   version of a handout ("-v2").
 - No material anywhere: use your own knowledge in standard textbook notation, and say so in the plan.
-- Extract the definitions, theorems, the course's exact notation (e.g. D_A = (Q_A, Σ, δ_A, q_A, F_A)),
-  constructions, proof structures and the course's examples. Be mathematically correct; re-verify every
-  example you invent (trace the word through the automaton by hand).
+- Extract the key ideas in the material's own terms: definitions, notation, theorems, mechanisms, processes,
+  arguments, examples, and the material's own worked examples. Be correct; re-verify every example you invent
+  (work it out by hand: trace the algorithm, compute the numbers, check the dates and facts).
 
 ## 2. Detect topics and plan the split (no questions)
 List the material's topics in its order: every definition cluster, theorem, construction, proof technique and
@@ -44,7 +45,7 @@ worked example (track internally where each comes from; never show slide numbers
 - One narrow topic (up to roughly 12 minutes): one video.
 - The user asks for one big video: one video with a chapter per topic, in the material's order.
 - Otherwise a series of self-contained videos of roughly 5-15 minutes: one central idea each, titled by the
-  question it answers ("Why is A ∪ B regular?"); a construction stays with its proof and worked example;
+  question it answers ("Why is A ∪ B regular?", "Why does ice float?"); an idea stays with its argument and worked example;
   each video briefly (re)introduces every definition and notation it uses; ~140 spoken words per minute.
 - The order is always the material's order. Never reorder, never shorten a video to make it arrive sooner.
 - Send the plan (with SendUserMessage where the session has it) and start ALL videos immediately: a numbered
@@ -89,17 +90,20 @@ recognizer heard differently from the script (`said 'xyz', heard 'size'`). Fix e
 render: reword the beat or follow references/voice.md, then run prenarrate again (it only re-makes changed
 beats). Run one prenarrate at a time.
 
-Structure of each video or chapter (roughly 10-25 beats):
-1. Hook: the question, plainly ("Is A ∪ B regular too?"), after a short setup of what it needs.
-2. A small concrete example (two 2-state DFAs over {0,1}); say what each does in one sentence.
-3. The obstacle (why it is not obvious).
-4. The key idea, in steps ("Here's the trick. We don't choose. We let the machine guess.").
-5. Run the example step by step, with success and failure visible.
-6. The formal definition in the course's exact notation, built up line by line.
-7. Side conditions (disjoint state sets, rename if needed).
-8. Why it works: proof idea for each direction (⊆ and ⊇, or each case).
+Structure of each video or chapter (roughly 10-25 beats), for any subject:
+1. Hook: the question or puzzle, plainly, after only the setup it needs.
+2. A small concrete example or case the viewer can hold in their head.
+3. The obstacle: why it is not obvious, what goes wrong with the naive idea.
+4. The key idea, in steps, revealed with a little ceremony.
+5. Run the example through it step by step, with success and failure visible.
+6. The general/formal version in the material's own notation or terms, built up piece by piece.
+7. Conditions, caveats, exceptions.
+8. Why it works: the argument, mechanism or evidence (each case or direction).
 9. Conclusion tied back to the question; optionally one related idea worth exploring next.
-Never skip proofs, examples or side conditions the material has for that video. Several ideas in one video:
+(Example, automata: hook "Is A ∪ B regular?", example two small DFAs, key idea "run both at once". Example,
+biology: hook "Where does a tree's mass come from?", example one leaf, key idea "it's mostly air".)
+Not every topic needs every step (a history topic has no formal definition); never skip proofs, examples,
+arguments or caveats the material has for that video. Several ideas in one video:
 chapters, each starting with `title_card`.
 
 Exercises: only work out exercises with official solutions, following them. Before each answer: show it,
@@ -131,8 +135,9 @@ Writing for the voice (it reads exactly what you write; each beat is one Kokoro 
 - Bookmarks for exact timing: `... we take the <bookmark mark='u'/>union ...` (section 5).
 
 ## 5. Build the manim scene
-Read references/animation.md and references/helpers.md first: show the process (let machines run,
-formulas morph, things build up), land changes on words with bookmarks, guide the eye with focus(). One file per video in $EX, one scene class per chapter (renders stay
+Read references/animation.md and references/helpers.md first: show the process (let things run, move,
+morph and build up), vary the animations (animation.md has a menu; never the same move beat after beat),
+land changes on words with bookmarks, guide the eye with focus() and highlights. One file per video in $EX, one scene class per chapter (renders stay
 restartable), every class extends `Explainer`:
 ```python
 from explainer_lib import *
@@ -151,8 +156,8 @@ pause, so do not add `self.wait()` between blocks. Prefer bookmarks over guessin
 waits for a fraction of the block. Animations 0.5-2 s; every beat gets at least one meaningful change.
 Visual style: black background; one color per object family across the series (A_COL, B_COL, KEY_COL for
 ε / the key idea, OK_COL success, BAD_COL failure, NOTE_COL caveats); MathTex/ctex for formulas, Tex for prose,
-font_size 34-56; Write/Create/GrowArrow to build up, Indicate/focus() to point, Machine + run_word() for running
-computations, SurroundingRectangle to group, morph() for derivation steps, zoom_to() for detail, FadeOut
+font_size 34-56; Write/Create/GrowArrow to build up, Indicate/focus() to point, the "living" helpers (run_word, traverse, walk, swap,
+trace_point, live_number) for anything that runs or changes, SurroundingRectangle to group, morph() for derivation steps, zoom_to() for detail, FadeOut
 between sections. Subtitles are added automatically; keep important content above y = -2.6 (two subtitle lines fit below).
 
 ## 6. Draft render and check
