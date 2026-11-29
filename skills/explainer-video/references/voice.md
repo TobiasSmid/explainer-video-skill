@@ -5,8 +5,7 @@ Read this when the user flags a word, asks about the voice, or wants it changed.
 
 ## The setup: plain Kokoro, fed the right text (do not add audio processing)
 Each narration block is ONE Kokoro reading: the skill's one voice (models/narrator.npz, see below), Kokoro's
-speed setting (SPEED 0.85,
-about 130 words per minute with pauses) and Kokoro's own pause setting (0.5 s at a sentence end, 0.15 s at
+speed setting (SPEED 0.80) and Kokoro's own pause setting (0.5 s at a sentence end, 0.15 s at
 a comma, only where Kokoro left a gap itself), plus 0.5 s of silence after the block. Nothing is cut,
 re-rendered or post-processed. The skill only decides the TEXT that goes in:
 - normalize(): math as words (A ∪ B -> "A union B", aⁿbⁿ -> "a to the n b to the n", |w|, q₀, δ(q, a), ...),
@@ -42,17 +41,17 @@ Inline alternatives in a beat: `[Kleene](/klˈAni/)`; backticks spell a token le
 
 ## The voice file
 `narrator.npz` (ships in scripts/, copied to models/ by setup) holds one Kokoro voice pack (510 tones, one per
-input length): am_puck + (-18) x a pitch direction, the same shift added to every tone, so Kokoro still picks
-the tone by length. The direction came from a regression of 24 male Kokoro voices' tone vectors on their
-measured pitch, brightness, melody and tempo. Tested on 8 blocks x 5 runs: 0 creaky endings (plain am_puck: 6),
-same pitch steadiness, same listen-back result. Kokoro adds a little randomness to every reading, so judge any
-voice change over several runs, never one. Shifting toward "darker" (brightness) or "calmer" (melody) brought
-the creaky endings back in every run: only the pitch shift is safe. A new voice file means: make it the same
-way, test it the same way, let the user judge it by ear, then publish it (references/publishing.md).
+input length): Kokoro's stock am_liam, unmodified. Chosen by ear on 2026-11-29 from plain am_puck (0.85 and
+0.95), am_michael and am_liam, after the user rejected the deeper am_puck (am_puck + a pitch shift on every
+tone) as muffled, artificial and too deep. Do not bring back voice-vector edits (pitch, brightness, melody
+shifts): they changed the sound in ways the user heard and disliked. Kokoro adds a little randomness to every
+reading, so judge any voice change over several runs, never one. A new voice file means: extract the stock
+voice from voices-v1.0.bin (kokoro-onnx release model-files-v1.0) into narrator.npz under the key "narrator",
+let the user judge it by ear, then publish it (references/publishing.md).
 
 ## Speed, pauses, voice
-Only through Kokoro's own settings at the top of speech_text.py: SPEED (lower = slower; 0.85 was chosen by
-ear; Kokoro speaks faster the longer its input, so judge a speed on block-sized samples, never on one long
+Only through Kokoro's own settings at the top of speech_text.py: SPEED (lower = slower; 0.80 was chosen by
+ear for Liam; Kokoro speaks faster the longer its input, so judge a speed on block-sized samples, never on one long
 text: the same 0.72 that sounded right on a long sample was 25% too slow in real blocks), SENTENCE_PAUSE, CLAUSE_PAUSE, END_PAUSE. Change one
 at a time, make a short sample, and let the user judge it by ear before using it in a video.
 The pronunciation pipeline is English only: narrate in English, also when the material is in another language.

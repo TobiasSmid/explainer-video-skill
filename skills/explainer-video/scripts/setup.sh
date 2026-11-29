@@ -87,7 +87,7 @@ fetch() {  # fetch <file> <sha256> <url> [fallback url ...]: download once; refu
   exit 1
 }
 mkdir -p models
-# The narration voice: Kokoro's am_puck, every tone shifted a little deeper (it ships with this skill).
+# The narration voice: Kokoro's stock am_liam (it ships with this skill).
 cp "$SRC/narrator.npz" models/narrator.npz
 # Kokoro model that reports timings. From this skill's own GitHub release, so it keeps working if the original
 # goes away; the original kokoro-onnx release (model-files-v1.1) is the fallback. Same file, same checksum.

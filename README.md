@@ -108,13 +108,11 @@ otherwise into the virtualenv that is active, or into a new `.venv` in the worki
 - If the session is attached to a Claude Project, the skill tells Claude to save the scripts and scene files of
   your videos to that Project, so that a later session can continue the series. The videos themselves are
   given to you in the conversation, or as files in the working folder.
-- The voice is Kokoro's stock am_puck voice made a little deeper (see below); no real person's voice.
+- The voice is Kokoro's stock am_liam voice (see below); no real person's voice.
 
 ## Changing the voice
 
-There is one voice, `narrator.npz`: Kokoro's am_puck with every one of its tones shifted a little deeper
-(about 107 to 95 Hz). In testing it ended sentences more cleanly than plain am_puck (0 creaky endings in 40
-readings, against 6). Speed and pauses are Kokoro's own settings at the top of `speech_text.py`, and
+There is one voice, `narrator.npz`: Kokoro's stock am_liam voice, unmodified, at Kokoro speed 0.80. Speed and pauses are Kokoro's own settings at the top of `speech_text.py`, and
 mispronounced words go into `CUSTOM`. Ask Claude for a change ("a bit slower"); see
 `skills/explainer-video/references/voice.md` for what is safe to change and what broke the voice before. A change
 holds for the session you make it in. Only the owner of this repository can make a change permanent, by

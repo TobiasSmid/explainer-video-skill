@@ -29,13 +29,12 @@ import numpy as np
 warnings.filterwarnings("ignore")
 
 # ---- The narration voice (all of it is Kokoro's own settings) ----
-VOICE = "narrator"       # the skill's one voice (models/narrator.npz): Kokoro's am_puck with every one of its
-                         # 510 tones shifted a little deeper (about 107 -> 95 Hz). Kokoro still picks the tone
-                         # by input length, as with any stock voice. Tested: 0 creaky endings in 40 readings,
-                         # against 6 for plain am_puck. Chosen by ear (2026-11-27).
+VOICE = "narrator"       # the skill's one voice (models/narrator.npz): Kokoro's stock am_liam, unmodified.
+                         # Chosen by ear (2026-11-29) over plain am_puck, am_michael and a deeper am_puck,
+                         # which sounded muffled and artificial.
 BRITISH = False          # the narrator is an American voice
-SPEED = 0.85             # Kokoro's speed setting, chosen by ear: ~17 sounds/s in block-sized readings,
-                         # about 130 words per minute with the pauses. Kokoro speaks faster the longer its
+SPEED = 0.80             # Kokoro's speed setting, chosen by ear for am_liam (2026-11-29; Liam talks faster
+                         # than Puck, so it needs a lower value for the same calm pace). Kokoro speaks faster the longer its
                          # input, so this value is for blocks of 2-5 sentences, not for one long text.
 SENTENCE_PAUSE = 0.5     # Kokoro's own pause after . ? ! (it only lengthens a gap Kokoro left itself)
 CLAUSE_PAUSE = 0.15      # Kokoro's own pause after , ; : where it left a gap
