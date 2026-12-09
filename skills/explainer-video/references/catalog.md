@@ -13,7 +13,10 @@ as e; help(e.riemann)"`.
 ## By what you want to show (any subject)
 | You want to show... | Use |
 |---|---|
-| a definition / key term | `term_card(term, lines)` |
+| a definition / key term | `term_card(term, lines)` (a `Frame` with the term in its border) |
+| any group of content, a panel, a machine with its name | `Frame(content, title=..., data=...)` |
+| a state or verdict (accepted, failed, waiting) | `dot_word(word, color)`, in a frame border via `set_data` |
+| progress, capacity, how many of n | `Meter(n, k)` |
 | facts collecting as the video goes | `RecapPanel("So far")` + `.add_fact(self, tex)` |
 | a list revealed point by point | `bullets(items)` + `reveal(self, rows, marks)` |
 | cases / requirements being checked off | `Checklist(items)` + `.tick(self, i, ok)` |

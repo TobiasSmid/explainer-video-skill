@@ -27,6 +27,9 @@ for f in "$SRC"/kit/*.py; do
   b="kit/$(basename "$f")"
   if [ ! -f "$b" ]; then cp "$f" "$b"; elif ! cmp -s "$f" "$b"; then echo "KEPT $b (differs from the skill's copy)"; fi
 done
+# the fonts of the look (Selective V2: Instrument Sans, Geist Mono), used by kit/style.py
+mkdir -p fonts
+for f in "$SRC"/fonts/*; do [ -f "fonts/$(basename "$f")" ] || cp "$f" fonts/; done
 # manim asks PyPI for its newest version on every run; switch that off, so rendering needs no network
 [ -f manim.cfg ] || printf '[CLI]\nnotify_outdated_version = False\n' > manim.cfg
 
@@ -45,8 +48,8 @@ from importlib.metadata import version
 sys.exit(any(version(p.split("==")[0]) != p.split("==")[1] for p in sys.argv[1:]))
 EOF
 }
-sys_ok() { have latex && have dvisvgm && have ffmpeg && have kpsewhich && kpsewhich chemfig.sty simplekv.tex mhchem.sty >/dev/null; }
-APT="libpango1.0-dev pkg-config dvisvgm texlive-latex-extra texlive-fonts-recommended texlive-pictures texlive-science texlive-plain-generic sox espeak-ng ffmpeg"
+sys_ok() { have latex && have xelatex && have dvisvgm && have ffmpeg && have kpsewhich && kpsewhich chemfig.sty simplekv.tex mhchem.sty >/dev/null; }
+APT="libpango1.0-dev pkg-config dvisvgm texlive-xetex texlive-latex-extra texlive-fonts-recommended texlive-pictures texlive-science texlive-plain-generic sox espeak-ng ffmpeg"
 
 if have apt-get && [ "$(id -u)" = 0 ]; then
   if ! sys_ok || ! py_ok; then
@@ -54,7 +57,7 @@ if have apt-get && [ "$(id -u)" = 0 ]; then
     apt-get install -y -q $APT
   fi
 elif ! sys_ok; then
-  echo "MISSING system packages: LaTeX (with latex-extra, pictures, science and dvisvgm), ffmpeg, sox and the pango development"
+  echo "MISSING system packages: LaTeX (with xetex, latex-extra, pictures, science and dvisvgm), ffmpeg, sox and the pango development"
   echo "files. Install them and run this script again. On Debian or Ubuntu:"
   echo "  sudo apt-get install $APT"
   echo "Other systems: https://docs.manim.community/en/stable/installation.html"

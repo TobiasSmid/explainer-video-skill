@@ -183,13 +183,14 @@ def plain(tex: str) -> str:
 
 
 def title_card(scene, text, sub=None, hold=1.0):
-    """Chapter title: fade in, hold, fade out. Also marks a chapter for the final MP4."""
+    """Chapter title in display type, ending in the emerald stop, with an optional muted line below:
+    fade in, hold, fade out. Also marks a chapter for the final MP4."""
     if hasattr(scene, "chapters"):
         scene.chapters.append([plain(text), float(scene.renderer.time)])
-    g = VGroup(Tex(text, font_size=56))
+    g = VGroup(with_stop(Tex(r"\textbf{" + text + "}", font_size=TYPE["display"])))
     if sub:
-        g.add(Tex(sub, font_size=34, color=GREY_B))
-    g.arrange(DOWN, buff=0.4)
+        g.add(Tex(sub, font_size=TYPE["body"], color=INK_MUTED))
+    g.arrange(DOWN, buff=0.35, aligned_edge=LEFT).move_to(ORIGIN)
     scene.play(FadeIn(g, shift=UP * 0.3), run_time=0.8)
     scene.wait(hold)
     scene.play(FadeOut(g), run_time=0.6)
@@ -721,7 +722,7 @@ def flowchart(steps, direction=RIGHT, width=2.6, font_size=28, color=GREY_B, buf
         t = Tex(s, font_size=font_size)
         if t.width > width - 0.3:
             t.scale_to_fit_width(width - 0.3)
-        boxes.add(VGroup(RoundedRectangle(corner_radius=0.12, width=width, height=max(0.9, t.height + 0.4),
+        boxes.add(VGroup(Rectangle(width=width, height=max(0.9, t.height + 0.4),
                                           color=color, stroke_width=2), t))
     boxes.arrange(direction, buff=buff)
     arrows = VGroup(*[Arrow(a.get_edge_center(direction), b.get_edge_center(-direction), buff=0.08,

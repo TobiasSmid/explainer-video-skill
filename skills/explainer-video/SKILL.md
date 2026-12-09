@@ -161,8 +161,10 @@ class UnionConstruction(Explainer):
 Timing: everything inside a block must fit in `tr.duration` (see narr log); it includes the block's closing
 pause, so do not add `self.wait()` between blocks. Prefer bookmarks over guessing; `self.wait_to(tr, 0.7)`
 waits for a fraction of the block. Animations 0.5-2 s; every beat gets at least one meaningful change.
-Visual style: black background; one color per object family across the series (A_COL, B_COL, KEY_COL for
-ε / the key idea, OK_COL success, BAD_COL failure, NOTE_COL caveats); MathTex/ctex for formulas, Tex for prose,
+Visual style: Selective V2, dark (references/helpers.md, "The look"): warm dark paper, ink text, one emerald
+for the key idea, square boxes as `Frame`s with their title in the border, state as `dot_word`. One color per
+object family across the series (A_COL, B_COL, KEY_COL for ε / the key idea, OK_COL success, BAD_COL failure,
+NOTE_COL caveats); use these and the tokens, never a hex value. MathTex/ctex for formulas, Tex for prose,
 font_size 34-56; Write/Create/GrowArrow to build up, Indicate/focus() to point, the "living" helpers (run_word, traverse, walk, swap,
 trace_point, live_number) for anything that runs or changes, SurroundingRectangle to group, morph() for derivation steps, zoom_to() for detail, FadeOut
 between sections. Subtitles are added automatically; keep important content above y = -2.6 (two subtitle lines fit below).

@@ -101,8 +101,10 @@ def main():
         cmd += ["-map", "1:s", "-c:s", "mov_text", "-metadata:s:s:0", "language=eng", "-disposition:s:0", "default"]
     cmd += ["-map_metadata", str(2 if subs else 1), "-map_chapters", str(2 if subs else 1)]
     if burn and subs:
-        style = "FontName=DejaVu Sans,FontSize=18,PrimaryColour=&H00FFFFFF,OutlineColour=&H80000000,BorderStyle=1,Outline=1.5,MarginV=18"
-        cmd += ["-vf", f"subtitles={srt}:force_style='{style}'", "-c:v", "libx264", "-preset", "veryfast",
+        # Selective V2: Instrument Sans in ink (#efe9dd) with a paper (#171512) outline
+        style = "FontName=Instrument Sans,FontSize=18,PrimaryColour=&H00DDE9EF,OutlineColour=&H40121517,BorderStyle=1,Outline=1.5,MarginV=18"
+        fonts = f":fontsdir=fonts" if Path("fonts").is_dir() else ""
+        cmd += ["-vf", f"subtitles={srt}{fonts}:force_style='{style}'", "-c:v", "libx264", "-preset", "veryfast",
                 "-crf", "20", "-c:a", "copy"]
     else:
         cmd += ["-c:v", "copy", "-c:a", "copy"]

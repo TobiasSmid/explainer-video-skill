@@ -79,7 +79,7 @@ def ponder(scene, seconds=3.0, text="Pause and think", corner=UR, color=KEY_COL)
 def stamp(scene, text, at=ORIGIN, color=OK_COL, angle=0.2, font_size=60):
     """A big stamped verdict that pops in at an angle ("correct!", "contradiction", "QED")."""
     t = Tex(text, font_size=font_size, color=color)
-    box = SurroundingRectangle(t, color=color, buff=0.2, stroke_width=5, corner_radius=0.1)
+    box = SurroundingRectangle(t, color=color, buff=0.2, stroke_width=5)
     g = VGroup(box, t).rotate(angle).move_to(at).set_z_index(15)
     scene.play(FadeIn(g, scale=2.2), run_time=0.35, rate_func=rush_into)
     scene.play(g.animate.scale(1.05), run_time=0.15, rate_func=there_and_back)
@@ -93,11 +93,11 @@ class Spotlight(VGroup):
     def __init__(self, target, color=KEY_COL, buff=0.12):
         super().__init__()
         self.color, self.buff = color, buff
-        self.box = SurroundingRectangle(target, color=color, buff=buff, corner_radius=0.08, stroke_width=4)
+        self.box = SurroundingRectangle(target, color=color, buff=buff, stroke_width=4)
         self.add(self.box)
 
     def to(self, target):
-        return Transform(self.box, SurroundingRectangle(target, color=self.color, buff=self.buff, corner_radius=0.08,
+        return Transform(self.box, SurroundingRectangle(target, color=self.color, buff=self.buff,
                                                         stroke_width=4))
 
 
