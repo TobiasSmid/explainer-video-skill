@@ -4,29 +4,140 @@ from manim import *
 from .style import *
 
 
-def term_card(term, definition, color=KEY_COL, width=7.5, font_size=32):
-    """A boxed definition: the term on top in color, the definition below (a string or a list of lines)."""
+def term_card(term, definition, color=INK, width=7.5, font_size=32):
+    """A definition in a frame: the term sits in the frame's top border, the definition inside
+    (a string or a list of lines). Returns a Frame (.box, .title, .body)."""
     lines = [definition] if isinstance(definition, str) else list(definition)
     body = VGroup(*[Tex(l, font_size=font_size) for l in lines]).arrange(DOWN, aligned_edge=LEFT, buff=0.12)
-    head = Tex(term, font_size=font_size + 8, color=color)
-    content = VGroup(head, body).arrange(DOWN, aligned_edge=LEFT, buff=0.25)
-    if content.width > width - 0.6:
-        content.scale_to_fit_width(width - 0.6)
-    box = RoundedRectangle(corner_radius=0.15, width=max(width, content.width + 0.6), height=content.height + 0.6,
-                           stroke_color=color, stroke_width=2, fill_color=color, fill_opacity=0.06)
-    content.move_to(box)
-    return VGroup(box, content)
+    if body.width > width - 0.8:
+        body.scale_to_fit_width(width - 0.8)
+    return Frame(body, title=term, width=max(width, body.width + 0.8), title_color=color)
+
+
+TEXT_SCALE = 0.8
+
+
+# ---- Selective V2 parts: words in the type scale, frames, dot-and-word states, meters, the stop ----
+def words(text, kind="body", color=None, **kwargs):
+    """Plain words (no TeX) in the design system's type: kind = display, title, heading, body, small,
+    label (bold, for names of things) or data (Geist Mono, for numbers, times, counts, codes)."""
+    weight = BOLD if kind in ("display", "title", "heading", "label") else NORMAL
+    color = color or (INK_MUTED if kind in ("small", "data") else INK)
+    size = kwargs.pop("font_size", TYPE[kind]) * TEXT_SCALE  # Text sets larger than Tex at the same size
+    return Text(text, font=MONO if kind == "data" else SANS, font_size=size,
+                weight=weight, color=color, **kwargs)
+
+
+def _in_border(mob, at, pad=0.14):
+    """mob centred on a border line at `at`, with a paper-colored gap behind it that cuts the line."""
+    mob.move_to(at)
+    gap = Rectangle(width=mob.width + 2 * pad, height=mob.height + 0.08, stroke_width=0,
+                    fill_color=PAPER, fill_opacity=1).move_to(mob)
+    return VGroup(gap, mob)
+
+
+class Frame(VGroup):
+    """The one container of the design system: a square box with a thin line_strong border and no fill.
+    Its title sits in the top border on the left, up to a few facts (a count, a dot_word, a meter) in the
+    top border on the right; the inside is content only.
+
+        f = Frame(ctex(r"A \cup B"), title="Union", data="2 machines").to_edge(LEFT)
+        self.play(Create(f.box), FadeIn(f.chrome), FadeIn(f.body))      # or simply FadeIn(f)
+
+    The frame is drawn around `content` where it stands (so a Machine keeps its paths); move the frame after.
+    title: TeX text (math allowed) or a mobject; data: a string (set as data type) or a mobject.
+    Give width/height to make several frames the same size. Don't put a frame inside a frame inside a frame."""
+
+    def __init__(self, content=None, title=None, data=None, width=None, height=None, pad=0.45,
+                 color=LINE_STRONG, title_color=INK, stroke_width=2):
+        super().__init__()
+        body = content if content is not None else VGroup()
+        w = width or max(body.width + 2 * pad, 2.5)
+        h = height or max(body.height + 2 * pad + 0.1, 1.0)
+        self.box = Rectangle(width=w, height=h, stroke_color=color, stroke_width=stroke_width, fill_opacity=0)
+        if content is not None:  # the frame is drawn around the content where it stands
+            self.box.move_to(body).shift(UP * 0.05)
+        self.body, self.chrome = body, VGroup()
+        top_left, top_right = self.box.get_corner(UL), self.box.get_corner(UR)
+        if title is not None:
+            t = title if isinstance(title, Mobject) else Tex(r"\textbf{" + title + "}", font_size=TYPE["label"],
+                                                             color=title_color)
+            self.title = t
+            self.chrome.add(_in_border(t, top_left + RIGHT * (0.35 + t.width / 2)))
+        self.data_slot = VGroup()
+        if data is not None:
+            self.data_slot = self._data(data)
+            self.chrome.add(self.data_slot)
+        self.add(self.box, self.chrome, body)
+
+    def _data(self, data):
+        d = data if isinstance(data, Mobject) else words(data, "data")
+        self.data = d
+        return _in_border(d, self.box.get_corner(UR) + LEFT * (0.35 + d.width / 2))
+
+    def set_data(self, data, run_time=0.6):
+        """Animation: replace the facts in the top border, e.g. with the verdict once a run is over:
+        self.play(fa.set_data(dot_word("Accepted", OK_COL, font_size=TYPE["data"])))"""
+        old, new = self.data_slot, self._data(data)
+        self.chrome.remove(old)
+        self.chrome.add(new)
+        self.data_slot = new
+        return AnimationGroup(FadeOut(old, shift=UP * 0.15), FadeIn(new, shift=UP * 0.15), run_time=run_time)
+
+
+def dot_word(word, color=ACCENT, ring=False, font_size=None):
+    """A state as the design system shows it: a small dot in a meaning color and a plain word in ink
+    ("Accepted" with OK_COL, "Rejected" with BAD_COL, "Idle" with ring=True). Never a colored word alone."""
+    t = words(word, "body", font_size=font_size or TYPE["body"]) if isinstance(word, str) else word
+    r = 0.075 * t.height / 0.25 if t.height else 0.08
+    r = min(max(r, 0.06), 0.11)
+    d = (Circle(radius=r, stroke_color=color, stroke_width=2.5) if ring
+         else Dot(radius=r, color=color))
+    return VGroup(d, t).arrange(RIGHT, buff=0.14)
+
+
+class Meter(VGroup):
+    """Progress or capacity as a row of dots: filled for what is done, rings for what is not.
+    m = Meter(5, 2); self.play(m.fill_to(4))"""
+
+    def __init__(self, total, filled=0, color=ACCENT, radius=0.08, buff=0.12):
+        super().__init__()
+        self.color = color
+        for k in range(total):
+            self.add(Dot(radius=radius, color=color if k < filled else PAPER)
+                     .set_stroke(color if k < filled else LINE_STRONG, width=2))
+        self.arrange(RIGHT, buff=buff)
+
+    def fill_to(self, n, run_time=0.6):
+        return AnimationGroup(*[d.animate.set_fill(self.color if k < n else PAPER).set_stroke(
+            self.color if k < n else LINE_STRONG) for k, d in enumerate(self)], lag_ratio=0.1, run_time=run_time)
+
+
+def with_stop(title, color=ACCENT):
+    """A title followed by the round emerald stop, as page titles end in the design system. Use it once
+    per chapter title, nowhere else."""
+    h = title.height
+    dot = Dot(radius=max(0.055, min(0.11, h * 0.09)), color=color)
+    dot.next_to(title, RIGHT, buff=h * 0.08).align_to(title, DOWN)
+    return VGroup(title, dot)
+
+
+def group_heading(text, width=4.0, color=INK_MUTED):
+    """A heading for part of a frame or panel: label type and a thin rule after it."""
+    t = Tex(r"\textbf{" + text + "}", font_size=TYPE["label"] - 2, color=color)
+    rule = Line(ORIGIN, RIGHT * max(width - t.width - 0.2, 0.3), color=LINE_STRONG, stroke_width=1.5)
+    return VGroup(t, rule).arrange(RIGHT, buff=0.2)
 
 
 class RecapPanel(VGroup):
     """A small panel in a corner that collects the key facts as the video finds them.
     recap = RecapPanel("So far").to_corner(UR); self.play(FadeIn(recap)); recap.add_fact(self, r"$A \\cup B$ regular")"""
 
-    def __init__(self, title="So far", font_size=26, color=GREY_B):
+    def __init__(self, title="So far", font_size=26, color=INK_MUTED):
         super().__init__()
         self.fs = font_size
-        self.title = Tex(title, font_size=font_size + 2, color=color)
-        self.rule = Line(LEFT, RIGHT, color=color, stroke_width=1.5).match_width(self.title).next_to(self.title, DOWN, buff=0.08)
+        self.title = Tex(r"\textbf{" + title + "}", font_size=font_size + 2, color=color)
+        self.rule = Line(LEFT, RIGHT, color=LINE_STRONG, stroke_width=1.5).match_width(self.title).next_to(self.title, DOWN, buff=0.08)
         self.facts = VGroup()
         self.add(self.title, self.rule, self.facts)
 
@@ -119,7 +230,7 @@ def emphasize(scene, tex, key, color=KEY_COL, run_time=0.8):
     scene.play(Create(Underline(part, color=color, buff=0.05)), run_time=0.4)
 
 
-def typewriter(scene, text, font_size=30, color=WHITE, time_per_char=0.04, font="Monospace"):
+def typewriter(scene, text, font_size=30, color=WHITE, time_per_char=0.04, font=MONO):
     """Text typed out letter by letter (commands, messages, code-like text). Returns the Text."""
     t = Text(text, font_size=font_size, color=color, font=font)
     scene.play(AddTextLetterByLetter(t, time_per_char=time_per_char))

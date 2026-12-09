@@ -27,12 +27,36 @@ class UnionConstruction(Explainer):
 - `tr.duration` includes the block's closing pause; consecutive blocks are already spaced like sentences.
 - Camera (every Explainer can move it): `zoom_to(self, mob, margin=1.6)`, `zoom_reset(self)`.
 
+## The look: Selective V2, dark (kit/style.py)
+The same design system as the study pages, always in its dark theme. kit/style.py sets it up on import.
+- Colors are tokens: PAPER (background), INK (text), INK_MUTED (secondary text, notes, what is done),
+  LINE_STRONG (every border, box, cell, edge), LINE (grid lines, hairlines), ACCENT (emerald: the key idea, the
+  current thing, good), ACCENT_TINT (wash behind the current thing), DANGER (bad), WARNING (caveat), and the
+  category palette DATA_1 ... DATA_12 (`series(i)`). Never write a hex value. manim's names (WHITE, BLUE,
+  YELLOW, GREY_B...) are rebound to the nearest token, so they stay on palette, but prefer the tokens.
+- Type: words in Instrument Sans (Tex prose too, via XeLaTeX), numbers read as data in Geist Mono, formulas
+  in LaTeX math. Sizes by role: `TYPE["display" | "title" | "heading" | "body" | "small" | "label" | "data"]`.
+- Shape: everything with an edge is square (no rounded boxes); dots are the only round decoration; no fills
+  behind text, no gradients, no shadows. Things round by nature (states, nodes, particles) stay round.
+- Emerald is rare: the key idea and what is happening now. Bright fills only on the thing being explained.
+
+Parts (kit/text.py):
+- `Frame(content, title=None, data=None, width=None, height=None)`: the one container. Square line_strong
+  border drawn around `content` where it stands; the title sits in the top border on the left, facts (a
+  string set as data, a `dot_word`, a `Meter`) on the right. `.box`, `.chrome`, `.body`;
+  `self.play(Create(f.box), FadeIn(f.chrome), FadeIn(f.body))`; `self.play(f.set_data(dot_word("Accepted", OK_COL)))`.
+- `dot_word(word, color, ring=False)`: a state as a dot and a word ("Accepted", "Rejected", "Idle" ring).
+- `Meter(total, filled)`: progress as a row of dots; `self.play(m.fill_to(n))`.
+- `words(text, kind="body")`: plain words (no TeX) in the type scale; kind="data" for numbers and codes.
+- `with_stop(title)`: a title ending in the emerald stop (title_card already does this).
+- `group_heading(text, width)`: label plus a thin rule, to split parts of a frame or panel.
+
 ## Colors (one per object family, the same in every video of a series)
-A_COL, B_COL (the two main objects), KEY_COL (ε / the key idea), OK_COL (success), BAD_COL (failure),
-NOTE_COL (caveats).
+A_COL, B_COL (the two main objects: DATA_1 slate, DATA_2 plum), KEY_COL (ε / the key idea: ACCENT), OK_COL
+(success: ACCENT), BAD_COL (failure: DANGER), NOTE_COL (caveats: WARNING).
 
 ## Text and formulas
-- `title_card(scene, text, sub=None)`: chapter title; marks a chapter for finish.py.
+- `title_card(scene, text, sub=None)`: chapter title in display type with the emerald stop; marks a chapter for finish.py.
 - `para(*lines, font_size=34)`: left-aligned multi-line prose (one Tex per line).
 - `rows([(left_tex, right_tex or None), ...], font_size=40)`: two-column formulas with a shared right
   column; returns a VGroup with one VGroup per row; position it as a whole.

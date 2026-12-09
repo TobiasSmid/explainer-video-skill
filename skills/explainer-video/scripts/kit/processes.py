@@ -13,7 +13,7 @@ def cycle(steps, radius=2.6, width=2.4, font_size=26, color=GREY_B):
         if t.width > width - 0.3:
             t.scale_to_fit_width(width - 0.3)
         a = PI / 2 - TAU * k / n
-        boxes.add(VGroup(RoundedRectangle(corner_radius=0.12, width=width, height=max(0.8, t.height + 0.35), color=color,
+        boxes.add(VGroup(Rectangle(width=width, height=max(0.8, t.height + 0.35), color=color,
                                           stroke_width=2, fill_color=BLACK, fill_opacity=1), t)
                   .move_to(radius * np.array([np.cos(a) * 1.35, np.sin(a), 0])))
     arrows = VGroup()
@@ -102,7 +102,7 @@ def layers(names, width=6.0, height=0.7, colors=None, font_size=28, taper=0.0):
     for k, n in enumerate(names):
         w = width * (1 - taper * (1 - k / max(len(names) - 1, 1))) if taper else width
         col = (colors or SERIES)[k % len(colors or SERIES)]
-        g.add(VGroup(RoundedRectangle(corner_radius=0.08, width=w, height=height, fill_color=col, fill_opacity=0.35,
+        g.add(VGroup(Rectangle(width=w, height=height, fill_color=col, fill_opacity=0.35,
                                       stroke_color=col, stroke_width=2), Tex(n, font_size=font_size)))
     for b in g:
         b[1].move_to(b[0])
